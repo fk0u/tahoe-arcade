@@ -1,0 +1,58 @@
+name: Build & Release Tahoe Arcade
+
+on:
+  push:
+    branches: ["main"]
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+
+jobs:
+  build-android:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - name: Build Tahoe Arcade Native APK
+        run: |
+          chmod +x gradlew
+          ./gradlew --no-daemon :app:assembleRelease
+          mkdir -p dist
+          cp app/build/outputs/apk/release/app-release*.apk dist/TahoeArcade-Android-TV.apk
+          (cd dist && sha256sum TahoeArcade-Android-TV.apk > SHA256SUMS)
+      - uses: actions/upload-artifact@v4
+        with:
+          name: TahoeArcade-Android-TV
+          path: dist/*
+      - name: Publish GitHub Release
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          name: "Tahoe Arcade ${{ github.ref_name }}"
+          files: dist/*
+          body: |
+            ## Tahoe Arcade ${{ github.ref_name }}
+            - **Native App (Disarankan · 60 FPS):** `TahoeArcade-Android-TV.apk` (Android TV, Smartboard, Tablet)
+            - **Web Client (Tanpa Install):** https://fk0u.github.io/tahoe-arcade/
+            - **Tahoe TV Companion:** https://github.com/fk0u/tahoe-tv
+
+  deploy-web-client:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: web
+      - id: deployment
+        uses: actions/deploy-pages@v4

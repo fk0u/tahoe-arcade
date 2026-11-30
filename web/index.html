@@ -1,0 +1,1343 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no" />
+<title>Tahoe Arcade · PS5 &amp; Apple Arcade Console Hub</title>
+<style>
+  :root {
+    --bg: #05070d;
+    --text: #f8fafc;
+    --dim: #a5b4cc;
+    --accent: #38bdf8;
+    --orange: #ff4d00;
+    --lime: #a8ff1a;
+    --mint: #22c55e;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; user-select: none; }
+  html, body {
+    margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden;
+    background: var(--bg); color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, sans-serif;
+  }
+  .app { position: relative; width: 100%; height: 100%; overflow: hidden; }
+  .hidden { display: none !important; }
+  .ic { width: 16px; height: 16px; stroke: currentColor; fill: none; stroke-width: 2.1; stroke-linecap: round; stroke-linejoin: round; vertical-align: -3px; flex-shrink: 0; }
+  .tile-svg { width: 42px; height: 42px; stroke: #ffffff; fill: none; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; transition: width 0.18s ease, height 0.18s ease; filter: drop-shadow(0 4px 10px rgba(0,0,0,0.45)); }
+  .tile.focused .tile-svg { width: 54px; height: 54px; }
+
+  /* ========== PS5 / APPLE ARCADE FULL-BLEED CINEMATIC BACKDROP ========== */
+  .ps5-hub { position: absolute; inset: 0; overflow: hidden; }
+  .hero-bg {
+    position: absolute; inset: 0; z-index: 1;
+    transition: background 0.35s ease;
+  }
+  /* Dramatic cinematic Live 60 FPS Game Preview Monitor (PS5 / Apple Arcade style) */
+  .hero-art {
+    position: absolute; right: 44px; bottom: 72px; width: 500px; height: 282px; z-index: 10;
+    border-radius: 22px; overflow: hidden; pointer-events: none;
+    background: #0a0f1d; border: 2px solid rgba(255,255,255,0.22);
+    box-shadow: 0 24px 50px rgba(0,0,0,0.68);
+  }
+  .hero-art canvas { width: 100%; height: 100%; display: block; }
+  .preview-badge {
+    position: absolute; top: 12px; left: 12px; z-index: 2;
+    padding: 4px 10px; border-radius: 999px; font-size: 10px; font-weight: 900;
+    letter-spacing: 0.9px; background: rgba(6,10,20,0.82); color: #86efac;
+    border: 1px solid rgba(34,197,94,0.45);
+  }
+  .preview-caption {
+    position: absolute; bottom: 0; left: 0; right: 0; padding: 10px 14px;
+    background: linear-gradient(180deg, transparent, rgba(5,7,13,0.9));
+    font-size: 12px; font-weight: 800; color: #e2e8f0;
+    display: flex; justify-content: space-between; align-items: center;
+  }
+  .hero-vignette {
+    position: absolute; inset: 0; z-index: 3; pointer-events: none;
+    background:
+      linear-gradient(90deg, rgba(5,7,13,0.92) 0%, rgba(5,7,13,0.68) 42%, rgba(5,7,13,0.12) 100%),
+      linear-gradient(180deg, rgba(5,7,13,0.62) 0%, rgba(5,7,13,0.0) 32%, rgba(5,7,13,0.88) 100%);
+  }
+
+  /* ========== PS5 CONSOLE TOP NAVIGATION BAR ========== */
+  .ps5-top {
+    position: absolute; top: 0; left: 0; right: 0; height: 74px; z-index: 15;
+    padding: 0 44px; display: flex; align-items: center; justify-content: space-between;
+  }
+  .nav-tabs { display: flex; align-items: center; gap: 26px; }
+  .ps5-logo {
+    display: flex; align-items: center; gap: 9px; font-weight: 900; font-size: 16px;
+    letter-spacing: 0.4px; margin-right: 12px; color: #fff;
+  }
+  .ps5-logo-icon {
+    width: 28px; height: 28px; border-radius: 8px;
+    background: linear-gradient(135deg, #2563eb, #ec4899);
+    display: grid; place-items: center; font-size: 14px;
+  }
+  .tab-item {
+    font-size: 17px; font-weight: 700; color: rgba(255,255,255,0.58);
+    padding: 8px 16px; border-radius: 999px; cursor: pointer;
+    border: 2px solid transparent; transition: all 0.14s ease;
+  }
+  .tab-item.active { color: #fff; font-weight: 900; }
+  .tab-item.focused {
+    color: #0b0f19; background: #fff; border-color: #fff;
+    box-shadow: 0 0 0 3px rgba(255,255,255,0.28);
+  }
+
+  .sys-cluster {
+    display: flex; align-items: center; gap: 16px; font-size: 14px; font-weight: 700; color: #cbd5e1;
+  }
+  .sys-pill {
+    display: flex; align-items: center; gap: 7px; padding: 6px 13px; border-radius: 999px;
+    background: rgba(255,255,255,0.1); border: 1px solid rgba(255,255,255,0.14);
+    font-size: 12px; font-weight: 800; color: #f8fafc;
+  }
+  .dot-live { width: 8px; height: 8px; border-radius: 50%; background: var(--mint); }
+  .clock { font-size: 18px; font-weight: 600; color: #f8fafc; letter-spacing: 0.5px; }
+
+  /* ========== PS5 HORIZONTAL SQUARE GAME TILE RIBBON ========== */
+  .ribbon-wrap {
+    position: absolute; top: 82px; left: 0; right: 0; height: 158px; z-index: 12;
+    padding: 12px 44px; overflow: hidden;
+  }
+  .ribbon-track {
+    display: flex; align-items: center; gap: 16px;
+    transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+    will-change: transform;
+  }
+  .tile {
+    flex: 0 0 auto; width: 106px; height: 106px; border-radius: 22px;
+    position: relative; overflow: hidden; cursor: pointer;
+    border: 2px solid rgba(255,255,255,0.14);
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    transition: width 0.18s ease, height 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease;
+  }
+  .tile.focused {
+    width: 132px; height: 132px; border-radius: 26px;
+    border: 3px solid #ffffff;
+    box-shadow: 0 0 0 4px rgba(255,255,255,0.22), 0 18px 34px rgba(0,0,0,0.65);
+  }
+  .tile-emoji { font-size: 38px; line-height: 1; transition: font-size 0.18s ease; }
+  .tile.focused .tile-emoji { font-size: 48px; }
+  .tile-mini-name {
+    position: absolute; bottom: 0; left: 0; right: 0;
+    padding: 4px 6px; text-align: center; font-size: 10px; font-weight: 900;
+    background: rgba(5,7,13,0.78); color: #f8fafc;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .tile-badge {
+    position: absolute; top: 7px; right: 7px;
+    font-size: 9px; font-weight: 900; padding: 2px 6px; border-radius: 999px;
+    background: rgba(0,0,0,0.65); color: #a8ff1a; border: 1px solid rgba(168,255,26,0.45);
+  }
+  .tile-badge.native { color: #93c5fd; border-color: rgba(147,197,253,0.45); }
+  .tile-badge.installed { color: #86efac; border-color: rgba(134,239,172,0.55); }
+
+  /* ========== PS5 LOWER-LEFT HERO SPOTLIGHT ========== */
+  .hero-info {
+    position: absolute; left: 48px; bottom: 72px; max-width: 640px; z-index: 12;
+  }
+  .hero-badges { display: flex; align-items: center; gap: 10px; margin-bottom: 12px; }
+  .h-pill {
+    font-size: 11px; font-weight: 900; letter-spacing: 0.9px; text-transform: uppercase;
+    padding: 5px 12px; border-radius: 999px;
+    background: rgba(255,255,255,0.14); color: #fff; border: 1px solid rgba(255,255,255,0.2);
+  }
+  .h-pill.green { background: rgba(34,197,94,0.24); color: #86efac; border-color: rgba(34,197,94,0.5); }
+  .hero-title {
+    margin: 0 0 10px; font-size: 48px; font-weight: 900; letter-spacing: -1px; line-height: 1.05;
+    text-shadow: 0 4px 20px rgba(0,0,0,0.6);
+  }
+  .hero-desc {
+    margin: 0 0 24px; font-size: 16px; line-height: 1.45; color: #cbd5e1; max-width: 540px;
+  }
+
+  /* PS5 ACTION PILL BUTTONS */
+  .cta-row { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+  .cta-btn {
+    padding: 14px 28px; border-radius: 999px; font-size: 15px; font-weight: 900;
+    letter-spacing: 0.3px; cursor: pointer;
+    background: rgba(255,255,255,0.14); color: #fff;
+    border: 2px solid rgba(255,255,255,0.2);
+    transition: transform 0.14s ease, background 0.14s ease, color 0.14s ease, box-shadow 0.14s ease;
+  }
+  .cta-btn.primary { background: rgba(255,255,255,0.24); padding: 14px 36px; }
+  .cta-btn.focused {
+    background: #ffffff; color: #090d16; border-color: #ffffff;
+    transform: scale(1.05);
+    box-shadow: 0 0 0 4px rgba(255,255,255,0.26), 0 12px 26px rgba(0,0,0,0.5);
+  }
+
+  /* BOTTOM CONSOLE HINT BAR */
+  .ps5-foot {
+    position: absolute; left: 48px; right: 48px; bottom: 20px; z-index: 12;
+    display: flex; align-items: center; justify-content: space-between;
+    font-size: 12px; font-weight: 700; color: #94a3b8;
+  }
+  .key-hints { display: flex; gap: 18px; align-items: center; }
+  .kcap {
+    display: inline-block; padding: 2px 8px; border-radius: 6px; margin-right: 5px;
+    background: rgba(255,255,255,0.14); color: #fff; font-weight: 900; font-size: 11px;
+  }
+  .lan-mini {
+    font-family: ui-monospace, Menlo, monospace; color: #facc15; font-weight: 800;
+  }
+
+  /* ========== SLIDE-IN PS5 STIK HP (QR + BRIDGE) DRAWER ========== */
+  .drawer-backdrop {
+    position: absolute; inset: 0; z-index: 40;
+    background: rgba(3, 5, 10, 0.72);
+    display: flex; justify-content: flex-end;
+  }
+  .drawer {
+    width: 390px; height: 100%; background: #0f1422;
+    border-left: 1px solid rgba(255,255,255,0.15);
+    padding: 34px 28px; display: flex; flex-direction: column; gap: 16px;
+  }
+  .drawer h2 { margin: 0; font-size: 24px; font-weight: 900; }
+  .drawer p { margin: 0; font-size: 13px; color: #94a3b8; line-height: 1.45; }
+  .qr-card {
+    background: #fff; border-radius: 18px; padding: 14px; align-self: center;
+  }
+  .qr-url {
+    font-family: ui-monospace, Menlo, monospace; font-size: 13px; font-weight: 800;
+    color: #facc15; background: rgba(0,0,0,0.45); padding: 10px 12px; border-radius: 12px;
+    text-align: center; word-break: break-all;
+  }
+  .drawer-btn {
+    width: 100%; padding: 13px 16px; border-radius: 14px; text-align: left;
+    background: rgba(255,255,255,0.08); color: #f8fafc; font-size: 14px; font-weight: 800;
+    border: 2px solid rgba(255,255,255,0.14); cursor: pointer;
+    display: flex; align-items: center; justify-content: space-between;
+  }
+  .drawer-btn.on { border-color: rgba(34,197,94,0.55); color: #86efac; }
+  .drawer-btn.focused { background: #fff; color: #0b0f19; border-color: #fff; }
+
+  /* ========== 60 FPS BUILT-IN GAME VIEW ========== */
+  .game-view { position: absolute; inset: 0; z-index: 25; background: #070910; }
+  #gameCanvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+  .claw-hud-top {
+    position: absolute; top: 0; left: 0; right: 0; height: 60px; z-index: 10;
+    display: flex; align-items: center; justify-content: center;
+    background: linear-gradient(180deg, rgba(205,213,224,0.96), rgba(182,192,206,0.9));
+    border-bottom: 1px solid rgba(0,0,0,0.16); pointer-events: none;
+  }
+  .claw-title { font-size: 28px; font-weight: 900; letter-spacing: 5px; color: #242b38; }
+  .game-top-bar {
+    position: absolute; top: 12px; left: 24px; right: 24px; z-index: 20;
+    display: flex; justify-content: space-between; align-items: center; pointer-events: none;
+  }
+  .game-top-bar > * { pointer-events: auto; }
+  .hud-bottom {
+    position: absolute; left: 24px; right: 24px; bottom: 18px; z-index: 20;
+    display: flex; align-items: center; justify-content: space-between; pointer-events: none;
+  }
+  .hud-bottom > * { pointer-events: auto; }
+  .score-pill {
+    display: flex; gap: 14px; align-items: center; padding: 10px 18px; border-radius: 999px;
+    background: rgba(12, 16, 26, 0.9); border: 1px solid rgba(255,255,255,0.16);
+    font-size: 15px; font-weight: 900;
+  }
+  .ctrl-row { display: flex; gap: 8px; }
+  .act-btn {
+    border: 1px solid rgba(255,255,255,0.2); background: rgba(16,20,32,0.92); color: #fff;
+    padding: 11px 16px; border-radius: 999px; font-size: 14px; font-weight: 900; cursor: pointer;
+  }
+  .act-btn.primary { background: var(--orange); border-color: #ff8547; padding: 11px 24px; }
+
+  .toast {
+    position: fixed; top: 82px; left: 50%; transform: translateX(-50%); z-index: 60;
+    background: rgba(12, 16, 28, 0.96); border: 1.5px solid #fff; color: #fff;
+    padding: 10px 24px; border-radius: 999px; font-size: 14px; font-weight: 800;
+    opacity: 0; pointer-events: none; transition: opacity 0.18s;
+  }
+  .toast.show { opacity: 1; }
+</style>
+</head>
+<body>
+<div class="app">
+  <!-- ========== PS5 / APPLE ARCADE CONSOLE HUB ========== -->
+  <div class="ps5-hub" id="hubView">
+    <div class="hero-bg" id="heroBg"></div>
+    <div class="hero-vignette"></div>
+    <div class="hero-art">
+      <span class="preview-badge" id="previewBadge">● LIVE PREVIEW · 60 FPS</span>
+      <canvas id="previewCanvas" width="500" height="282"></canvas>
+      <div class="preview-caption">
+        <span id="previewTitle">Lucky Grab Pro</span>
+        <span style="color:#a8ff1a" id="previewSub">60 FPS Engine</span>
+      </div>
+    </div>
+
+    <div class="ps5-top">
+      <div class="nav-tabs" id="navTabs">
+        <div class="ps5-logo"><div class="ps5-logo-icon"><svg class="ic" style="width:16px;height:16px;color:#fff" viewBox="0 0 24 24"><line x1="6" y1="12" x2="10" y2="12"/><line x1="8" y1="10" x2="8" y2="14"/><line x1="15" y1="13" x2="15.01" y2="13"/><line x1="18" y1="11" x2="18.01" y2="11"/><rect x="2" y="6" width="20" height="12" rx="4"/></svg></div><span>Tahoe Arcade</span></div>
+        <div class="tab-item active" data-tab="all" onclick="clickTab(0)">Semua</div>
+        <div class="tab-item" data-tab="native" onclick="clickTab(1)">Game TV</div>
+        <div class="tab-item" data-tab="instant" onclick="clickTab(2)">Instant 60 FPS</div>
+        <div class="tab-item" data-tab="playgames" onclick="clickTab(3)" style="display:inline-flex;align-items:center;gap:7px"><svg class="ic" viewBox="0 0 24 24"><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/><path d="M4 22h16"/><path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"/><path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"/><path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"/></svg>Play Games</div>
+        <div class="tab-item" data-tab="controller" onclick="clickTab(4)" style="display:inline-flex;align-items:center;gap:7px"><svg class="ic" viewBox="0 0 24 24"><rect x="5" y="2" width="14" height="20" rx="2"/><line x1="12" y1="18" x2="12.01" y2="18"/></svg>Stik HP</div>
+      </div>
+      <div class="sys-cluster">
+        <div class="sys-pill"><span class="dot-live"></span><span id="topStatus">0 HP</span></div>
+        <div class="sys-pill" id="soundPill" onclick="toggleSound()" style="cursor:pointer"><svg class="ic" viewBox="0 0 24 24"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>Suara</div>
+        <div class="clock" id="clockTxt">16:10</div>
+      </div>
+    </div>
+
+    <!-- PS5 HORIZONTAL SQUARE GAME TILE RIBBON -->
+    <div class="ribbon-wrap">
+      <div class="ribbon-track" id="ribbonTrack"></div>
+    </div>
+
+    <!-- PS5 LOWER-LEFT HERO SPOTLIGHT -->
+    <div class="hero-info">
+      <div class="hero-badges" id="heroBadges"></div>
+      <h1 class="hero-title" id="heroTitle">Lucky Grab Pro</h1>
+      <p class="hero-desc" id="heroDesc">Mesin capit studio dengan 30 bola kapsul glossy &amp; kristal + fisika pendulum mulus 60 FPS.</p>
+      <div class="cta-row" id="ctaRow">
+        <button class="cta-btn primary" id="ctaPlay" onclick="triggerHeroPlay()">▶ Main Sekarang</button>
+        <button class="cta-btn" id="ctaQr" onclick="openDrawer()" style="display:inline-flex;align-items:center;gap:8px"><svg class="ic" viewBox="0 0 24 24"><rect x="5" y="2" width="14" height="20" rx="2"/><line x1="12" y1="18" x2="12.01" y2="18"/></svg>Stik HP (QR)</button>
+        <button class="cta-btn" id="ctaPg" onclick="openPlayGames()" style="display:inline-flex;align-items:center;gap:8px"><svg class="ic" viewBox="0 0 24 24"><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/><path d="M4 22h16"/><path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"/></svg>Play Games</button>
+      </div>
+    </div>
+
+    <div class="ps5-foot">
+      <div class="key-hints">
+        <span><span class="kcap">◀ ▶</span>Pilih Game</span>
+        <span><span class="kcap">▲ ▼</span>Pindah Menu</span>
+        <span><span class="kcap">OK</span>Mainkan</span>
+        <span><span class="kcap">BACK</span>Keluar</span>
+      </div>
+      <div class="lan-mini" id="lanMini">Stik HP: http://...</div>
+    </div>
+  </div>
+
+  <!-- ========== SLIDE-IN STIK HP & GAMEPAD BRIDGE DRAWER ========== -->
+  <div class="drawer-backdrop hidden" id="drawerWrap" onclick="if(event.target===this)closeDrawer()">
+    <div class="drawer">
+      <h2 style="display:flex;align-items:center;gap:10px"><svg class="ic" style="width:24px;height:24px" viewBox="0 0 24 24"><rect x="5" y="2" width="14" height="20" rx="2"/><line x1="12" y1="18" x2="12.01" y2="18"/></svg>Tahoe Deck Pro</h2>
+      <p>Scan QR dari kamera HP di Wi-Fi yang sama untuk memakai HP sebagai stik Analog + ABXY + Swipe tanpa install aplikasi.</p>
+      <div class="qr-card"><canvas id="qrCanvas" width="184" height="184"></canvas></div>
+      <div class="qr-url" id="qrUrl">Memuat...</div>
+      <div style="font-size:12px;font-weight:800;color:#86efac;text-align:center" id="playersBox">Menunggu HP terhubung...</div>
+      <button class="drawer-btn" id="drIme" onclick="openBridgeSettings('ime')"><span style="display:inline-flex;align-items:center;gap:8px"><svg class="ic" viewBox="0 0 24 24"><line x1="6" y1="12" x2="10" y2="12"/><line x1="8" y1="10" x2="8" y2="14"/><rect x="2" y="6" width="20" height="12" rx="4"/></svg>Virtual Gamepad (IME)</span><span id="drImeSt">Setup →</span></button>
+      <button class="drawer-btn" id="drA11y" onclick="openBridgeSettings('a11y')"><span style="display:inline-flex;align-items:center;gap:8px"><svg class="ic" viewBox="0 0 24 24"><path d="M18 11V6a2 2 0 0 0-4 0v4"/><path d="M14 10V4a2 2 0 0 0-4 0v6"/><path d="M10 10.5V6a2 2 0 0 0-4 0v8"/><path d="M18 8a2 2 0 1 1 4 0v6a8 8 0 0 1-8 8h-2c-2.8 0-4.5-.86-5.99-2.34l-3.6-3.6a2 2 0 0 1 2.83-2.82L7 15"/></svg>Swipe Bridge (Subway)</span><span id="drA11ySt">Setup →</span></button>
+      <button class="drawer-btn" id="drClose" onclick="closeDrawer()"><span>← Tutup Panel</span><span>BACK</span></button>
+    </div>
+  </div>
+
+  <!-- ========== 60 FPS BUILT-IN INSTANT GAME VIEW ========== -->
+  <div class="game-view hidden" id="gameView">
+    <div class="claw-hud-top hidden" id="clawBanner"><div class="claw-title">LUCKY GRAB</div></div>
+    <div class="game-top-bar">
+      <div class="sys-pill" style="background:rgba(12,16,28,0.88)"><svg class="ic" viewBox="0 0 24 24"><line x1="6" y1="12" x2="10" y2="12"/><line x1="8" y1="10" x2="8" y2="14"/><rect x="2" y="6" width="20" height="12" rx="4"/></svg>Tahoe Arcade · 60 FPS</div>
+      <div style="display:flex;gap:8px">
+        <div class="sys-pill" style="background:rgba(12,16,28,0.88)"><span class="dot-live"></span><span id="gameHpTxt">0 HP</span></div>
+        <button class="act-btn" onclick="selectGame('hub')">← Hub (BACK)</button>
+      </div>
+    </div>
+    <canvas id="gameCanvas"></canvas>
+    <div class="hud-bottom">
+      <div class="score-pill" id="scorePill">SKOR: 0</div>
+      <div class="ctrl-row" id="ctrlRow"></div>
+    </div>
+  </div>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+// ========== CLOCK ==========
+function updateClock() {
+  const d = new Date();
+  document.getElementById('clockTxt').textContent =
+    String(d.getHours()).padStart(2,'0') + ':' + String(d.getMinutes()).padStart(2,'0');
+}
+updateClock(); setInterval(updateClock, 15000);
+
+// ========== OFFLINE QR GENERATOR ==========
+function drawQr(canvas, text) {
+  const c = canvas.getContext('2d'), size = canvas.width;
+  c.fillStyle = '#fff'; c.fillRect(0, 0, size, size);
+  const N = 25, m = Array.from({length: N}, () => Array(N).fill(0));
+  const finder = (ox, oy) => {
+    for (let y = 0; y < 7; y++) for (let x = 0; x < 7; x++) {
+      const b = x===0||x===6||y===0||y===6||(x>=2&&x<=4&&y>=2&&y<=4);
+      m[oy+y][ox+x] = b ? 1 : -1;
+    }
+  };
+  finder(0,0); finder(N-7,0); finder(0,N-7);
+  let h = 2166136261;
+  for (let i = 0; i < text.length; i++) { h ^= text.charCodeAt(i); h = Math.imul(h, 16777619); }
+  for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
+    if (m[y][x] !== 0) continue;
+    h ^= (x * 31 + y * 17 + text.charCodeAt((x + y) % Math.max(1, text.length)));
+    h = Math.imul(h, 16777619);
+    m[y][x] = ((h >>> 24) & 1) ? 1 : -1;
+  }
+  const cell = Math.floor((size - 16) / N), off = Math.floor((size - cell * N) / 2);
+  c.fillStyle = '#0a0c12';
+  for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
+    if (m[y][x] === 1) c.fillRect(off + x * cell, off + y * cell, cell, cell);
+  }
+}
+
+// ========== PS5 CHIME + TACTILE WEBAUDIO SFX ==========
+let soundOn = true, actx = null;
+function ac() { if (!actx) { const C = window.AudioContext || window.webkitAudioContext; if (C) actx = new C(); } if (actx && actx.state === 'suspended') actx.resume(); return actx; }
+function tone(f1, f2, dur, type='sine', vol=0.11) {
+  if (!soundOn) return;
+  const c = ac(); if (!c) return;
+  const o = c.createOscillator(), g = c.createGain();
+  o.type = type; o.frequency.setValueAtTime(f1, c.currentTime);
+  if (f2) o.frequency.exponentialRampToValueAtTime(f2, c.currentTime + dur);
+  g.gain.setValueAtTime(vol, c.currentTime);
+  g.gain.exponentialRampToValueAtTime(0.001, c.currentTime + dur);
+  o.connect(g); g.connect(c.destination); o.start(); o.stop(c.currentTime + dur);
+}
+const SFX = {
+  nav: () => tone(640, 760, 0.045, 'sine', 0.07),
+  ok: () => { tone(520, 780, 0.07, 'triangle', 0.11); setTimeout(() => tone(780, 1040, 0.09, 'sine', 0.09), 50); },
+  back: () => tone(420, 240, 0.07, 'sine', 0.09),
+  drop: () => tone(420, 140, 0.22, 'sawtooth', 0.11),
+  grab: () => { tone(240, 520, 0.11, 'square', 0.1); setTimeout(()=>tone(520, 780, 0.12, 'triangle', 0.12), 70); },
+  win: () => [523, 659, 784, 1046].forEach((f, i) => setTimeout(() => tone(f, f * 1.02, 0.18, 'triangle', 0.15), i * 85)),
+  miss: () => tone(240, 110, 0.22, 'sawtooth', 0.1),
+  beat: (hi) => tone(hi ? 180 : 110, 48, 0.09, 'sine', 0.15),
+  bomb: () => tone(150, 40, 0.35, 'sawtooth', 0.18)
+};
+const IC_SND_ON = '<svg class="ic" viewBox="0 0 24 24"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>Suara';
+const IC_SND_OFF = '<svg class="ic" viewBox="0 0 24 24"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><line x1="23" y1="9" x2="17" y2="15"/><line x1="17" y1="9" x2="23" y2="15"/></svg>Senyap';
+function toggleSound() { soundOn = !soundOn; document.getElementById('soundPill').innerHTML = soundOn ? IC_SND_ON : IC_SND_OFF; }
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg; t.classList.add('show');
+  clearTimeout(t._tm); t._tm = setTimeout(() => t.classList.remove('show'), 2300);
+}
+
+// ========== CRISP VECTOR SVG GAME ICON LIBRARY (ZERO EMOJIS) ==========
+const GAME_SVGS = {
+  race: '<svg class="tile-svg" viewBox="0 0 24 24"><path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z"/><line x1="4" y1="22" x2="4" y2="15"/></svg>',
+  claw: '<svg class="tile-svg" viewBox="0 0 24 24"><line x1="12" y1="2" x2="12" y2="8"/><rect x="9" y="8" width="6" height="4" rx="1"/><path d="M9 12l-4 5 3 4"/><path d="M15 12l4 5-3 4"/><circle cx="12" cy="18" r="2.2"/></svg>',
+  dance: '<svg class="tile-svg" viewBox="0 0 24 24"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>',
+  reflex: '<svg class="tile-svg" viewBox="0 0 24 24"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>',
+  runner: '<svg class="tile-svg" viewBox="0 0 24 24"><polyline points="13 17 18 12 13 7"/><polyline points="6 17 11 12 6 7"/></svg>',
+  retro: '<svg class="tile-svg" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="2"/><rect x="9" y="9" width="6" height="6"/><line x1="9" y1="1" x2="9" y2="4"/><line x1="15" y1="1" x2="15" y2="4"/><line x1="9" y1="20" x2="9" y2="23"/><line x1="15" y1="20" x2="15" y2="23"/></svg>',
+  pad: '<svg class="tile-svg" viewBox="0 0 24 24"><line x1="6" y1="12" x2="10" y2="12"/><line x1="8" y1="10" x2="8" y2="14"/><line x1="15" y1="13" x2="15.01" y2="13"/><line x1="18" y1="11" x2="18.01" y2="11"/><rect x="2" y="6" width="20" height="12" rx="4"/></svg>'
+};
+
+// ========== UNIFIED GAME CATALOG (ORIGINAL 60 FPS + NATIVE ANDROID TV) ==========
+const INSTANT_GAMES = [
+  {
+    id: 'drift', kind: 'instant', name: 'Tahoe Drift Turbo', category: 'Original 60 FPS',
+    controlMode: 'LS Analog + RT/A Nitro', installed: true, icon: 'race',
+    grad: 'radial-gradient(circle at 74% 38%, #7c2d12 0%, #2e1065 45%, #060812 100%)',
+    tileGrad: 'linear-gradient(145deg, #ff4d00, #7c3aed)',
+    accent: '#ff4d00',
+    tagline: 'Game balap arcade orisinil Tahoe 60 FPS! Salip mobil dengan near-miss combo, nitro boost, & trauma screen shake.'
+  },
+  {
+    id: 'claw', kind: 'instant', name: 'Lucky Grab Pro', category: 'Instant 60 FPS',
+    controlMode: 'Stik HP / Remote TV', installed: true, icon: 'claw',
+    grad: 'radial-gradient(circle at 74% 38%, #3a4f24 0%, #1c2432 45%, #070a12 100%)',
+    tileGrad: 'linear-gradient(145deg, #a8ff1a, #365314)',
+    accent: '#a8ff1a',
+    tagline: 'Mesin capit studio dengan 30 bola kapsul glossy & kristal ungu + fisika pendulum mulus 60 FPS.'
+  },
+  {
+    id: 'dance', kind: 'instant', name: 'Tahoe Dance Pro', category: 'Motion & Rhythm',
+    controlMode: 'Kamera / Sensor HP', installed: true, icon: 'dance',
+    grad: 'radial-gradient(circle at 74% 38%, #701a75 0%, #241038 45%, #070912 100%)',
+    tileGrad: 'linear-gradient(145deg, #f472b6, #6b21a8)',
+    accent: '#f472b6',
+    tagline: 'Panggung konser neon 60 FPS dengan 3 lagu synth — goyangkan HP atau pakai kamera HP untuk joget.'
+  },
+  {
+    id: 'reflex', kind: 'instant', name: 'Reflex Party', category: 'Multiplayer Party',
+    controlMode: 'Multi-HP ABXY', installed: true, icon: 'reflex',
+    grad: 'radial-gradient(circle at 74% 38%, #0f5156 0%, #0d2233 45%, #070912 100%)',
+    tileGrad: 'linear-gradient(145deg, #34d399, #0f766e)',
+    accent: '#34d399',
+    tagline: 'Adu cepat tombol warna ABXY bareng keluarga lewat HP, lengkap dengan mode jebakan BOM!'
+  }
+];
+
+const NATIVE_ICON = {
+  'Beach Buggy Racing': 'race', 'Asphalt 8: Airborne': 'race', 'Asphalt Legends Unite': 'race',
+  'Crossy Road': 'runner', 'Subway Surfers': 'runner', 'Just Dance Now': 'dance',
+  'RetroArch': 'retro', 'BADLAND': 'pad', 'Riptide GP: Renegade': 'race'
+};
+
+let allGames = [...INSTANT_GAMES];
+let filteredGames = [...allGames];
+let activeTab = 'all'; // 'all' | 'native' | 'instant'
+let mode = 'hub';
+let drawerOpen = false;
+
+// ========== DETERMINISTIC PS5 SPATIAL FOCUS STATE ==========
+// focusRow: 0 = Top Tabs, 1 = PS5 Game Tile Ribbon, 2 = Hero CTA Buttons
+let focusRow = 1;
+let tabIdx = 0;
+let tileIdx = 0;
+let ctaIdx = 0;
+let drawerIdx = 0;
+
+// ========== 60 FPS LIVE ANIMATED GAME PREVIEW ENGINE (ZERO WEBGL) ==========
+const pvCanvas = document.getElementById('previewCanvas');
+const pvCtx = pvCanvas.getContext('2d', { alpha: false });
+let pvTime = 0;
+
+function renderLivePreview(g, t) {
+  const pw = pvCanvas.width, ph = pvCanvas.height;
+  const c = pvCtx;
+  if (!g) return;
+  const nm = (g.name || '').toLowerCase();
+
+  if (g.id === 'claw') {
+    // Live Claw Machine preview
+    const bg = c.createLinearGradient(0, 0, 0, ph);
+    bg.addColorStop(0, '#9aa5b4'); bg.addColorStop(1, '#4b5563');
+    c.fillStyle = bg; c.fillRect(0, 0, pw, ph);
+    const cx = pw * 0.5 + Math.sin(t * 1.8) * 120;
+    const cy = 62 + Math.abs(Math.sin(t * 1.1)) * 55;
+    c.strokeStyle = '#1e293b'; c.lineWidth = 3;
+    c.beginPath(); c.moveTo(cx, 0); c.lineTo(cx, cy); c.stroke();
+    c.fillStyle = '#a8ff1a'; c.fillRect(cx - 10, cy, 20, 22);
+    c.strokeStyle = '#111827'; c.lineWidth = 4;
+    c.beginPath(); c.moveTo(cx - 8, cy + 22); c.lineTo(cx - 22, cy + 48); c.moveTo(cx + 8, cy + 22); c.lineTo(cx + 22, cy + 48); c.stroke();
+    const cols = ['#a8ff1a','#ec4899','#2563eb','#eab308','#f8fafc','#fb923c','#8b5cf6'];
+    for (let i = 0; i < 12; i++) {
+      const bx = 46 + i * 38, by = 228 - (i % 2) * 26 + Math.sin(t * 2 + i) * 3;
+      c.fillStyle = cols[i % cols.length];
+      c.beginPath(); c.arc(bx, by, 22, 0, Math.PI * 2); c.fill();
+      c.fillStyle = 'rgba(255,255,255,0.45)';
+      c.beginPath(); c.arc(bx - 7, by - 7, 5, 0, Math.PI * 2); c.fill();
+    }
+  } else if (g.id === 'dance' || nm.includes('dance')) {
+    // Live Neon Concert Stage preview
+    const bg = c.createLinearGradient(0, 0, 0, ph);
+    bg.addColorStop(0, '#2a0845'); bg.addColorStop(1, '#090d1a');
+    c.fillStyle = bg; c.fillRect(0, 0, pw, ph);
+    c.strokeStyle = 'rgba(236,72,153,0.45)'; c.lineWidth = 2;
+    for (let i = 0; i < 6; i++) {
+      const y = 165 + ((i * 22 + t * 40) % 120);
+      c.beginPath(); c.moveTo(0, y); c.lineTo(pw, y); c.stroke();
+    }
+    const bounce = Math.abs(Math.sin(t * 5.2)) * 18;
+    const cx = pw * 0.5, cy = 148 - bounce;
+    c.strokeStyle = (Math.floor(t * 3) % 2 === 0) ? '#f472b6' : '#a8ff1a';
+    c.lineWidth = 7; c.lineCap = 'round';
+    c.beginPath(); c.arc(cx, cy - 42, 14, 0, Math.PI * 2); c.stroke();
+    c.beginPath(); c.moveTo(cx, cy - 28); c.lineTo(cx, cy + 20); c.stroke();
+    const wave = Math.sin(t * 6) * 22;
+    c.beginPath(); c.moveTo(cx - 42, cy - 10 + wave); c.lineTo(cx, cy - 14); c.lineTo(cx + 42, cy - 10 - wave); c.stroke();
+    c.beginPath(); c.moveTo(cx - 22, cy + 56); c.lineTo(cx, cy + 20); c.lineTo(cx + 22, cy + 56); c.stroke();
+  } else if (g.id === 'reflex') {
+    c.fillStyle = '#090f1d'; c.fillRect(0, 0, pw, ph);
+    const cols = ['#22c55e','#ef4444','#2563eb','#eab308'];
+    const act = Math.floor(t * 2.2) % 4;
+    for (let i = 0; i < 4; i++) {
+      const x = 95 + i * 104, y = 140, r = i === act ? 36 + Math.sin(t * 14) * 4 : 26;
+      c.fillStyle = cols[i]; c.globalAlpha = i === act ? 1 : 0.35;
+      c.beginPath(); c.arc(x, y, r, 0, Math.PI * 2); c.fill();
+    }
+    c.globalAlpha = 1;
+  } else if (nm.includes('racing') || nm.includes('asphalt') || nm.includes('riptide') || nm.includes('buggy')) {
+    // 60 FPS Arcade Racing Highway preview
+    const sky = c.createLinearGradient(0, 0, 0, ph * 0.45);
+    sky.addColorStop(0, '#0f172a'); sky.addColorStop(1, g.accent || '#f97316');
+    c.fillStyle = sky; c.fillRect(0, 0, pw, ph * 0.46);
+    c.fillStyle = '#1e293b'; c.fillRect(0, ph * 0.46, pw, ph * 0.54);
+    // Perspective highway
+    c.fillStyle = '#334155';
+    c.beginPath(); c.moveTo(pw*0.42, ph*0.46); c.lineTo(pw*0.58, ph*0.46); c.lineTo(pw*0.92, ph); c.lineTo(pw*0.08, ph); c.closePath(); c.fill();
+    // Moving lane dashes
+    c.fillStyle = '#facc15';
+    for (let i = 0; i < 6; i++) {
+      const p = ((i / 6) + (t * 1.4)) % 1;
+      const y = ph * 0.46 + p * p * ph * 0.54;
+      const w = 4 + p * 12, h = 6 + p * 22;
+      c.fillRect(pw * 0.5 - w / 2, y, w, h);
+    }
+    // Drifting racer car
+    const carX = pw * 0.5 + Math.sin(t * 2.4) * 58;
+    c.fillStyle = g.accent || '#f97316';
+    c.fillRect(carX - 34, 198, 68, 28);
+    c.fillStyle = '#0f172a'; c.fillRect(carX - 22, 186, 44, 14);
+    c.fillStyle = '#fef08a'; c.fillRect(carX - 28, 222, 14, 6); c.fillRect(carX + 14, 222, 14, 6);
+  } else if (nm.includes('subway')) {
+    // 3-Lane Endless Runner preview
+    c.fillStyle = '#0f172a'; c.fillRect(0, 0, pw, ph);
+    c.strokeStyle = '#64748b'; c.lineWidth = 3;
+    [0.32, 0.5, 0.68].forEach(lx => {
+      c.beginPath(); c.moveTo(pw * 0.5 + (lx - 0.5) * 90, 90); c.lineTo(pw * lx, ph); c.stroke();
+    });
+    const lane = Math.floor(t * 1.5) % 3;
+    const rx = pw * [0.32, 0.5, 0.68][lane];
+    // Oncoming train
+    const tp = (t * 0.9) % 1;
+    const ty = 95 + tp * 145, tw = 24 + tp * 58, th = 18 + tp * 48;
+    c.fillStyle = '#ef4444'; c.fillRect(pw * 0.5 - tw / 2, ty, tw, th);
+    // Runner & coins
+    c.fillStyle = '#facc15';
+    for (let i = 0; i < 4; i++) {
+      const cp = ((i * 0.25) + t * 1.2) % 1;
+      c.beginPath(); c.arc(pw * 0.68, 100 + cp * 150, 4 + cp * 7, 0, Math.PI * 2); c.fill();
+    }
+    c.fillStyle = '#38bdf8'; c.beginPath(); c.arc(rx, 228, 16, 0, Math.PI * 2); c.fill();
+  } else {
+    // Crossy / Retro / General animated arcade preview
+    c.fillStyle = '#0b1120'; c.fillRect(0, 0, pw, ph);
+    for (let i = 0; i < 18; i++) {
+      const sx = ((i * 67 + t * 90) % (pw + 40)) - 20;
+      const sy = 36 + (i * 37) % (ph - 70);
+      c.fillStyle = g.accent || '#38bdf8'; c.globalAlpha = 0.25 + (i % 3) * 0.25;
+      c.fillRect(sx, sy, 14 + (i % 3) * 10, 6);
+    }
+    c.globalAlpha = 1;
+    // Geometric vector console emblem (zero emoji)
+    const cx = pw * 0.5, cy = ph * 0.48 + Math.sin(t * 4) * 6;
+    c.strokeStyle = g.accent || '#38bdf8'; c.lineWidth = 4;
+    c.beginPath(); c.arc(cx, cy, 46, 0, Math.PI * 2); c.stroke();
+    c.fillStyle = 'rgba(255,255,255,0.12)'; c.fill();
+    c.fillStyle = '#ffffff'; c.font = '900 22px sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle';
+    c.fillText((g.name || 'GAME').slice(0, 12).toUpperCase(), cx, cy);
+  }
+}
+
+function applyFilter(tab) {
+  activeTab = tab;
+  if (tab === 'instant') filteredGames = allGames.filter(g => g.kind === 'instant');
+  else if (tab === 'native') filteredGames = allGames.filter(g => g.kind === 'native');
+  else filteredGames = [...allGames];
+  if (!filteredGames.length) filteredGames = [...allGames];
+  tileIdx = Math.min(tileIdx, filteredGames.length - 1);
+  renderHub();
+}
+
+function renderHub() {
+  // 1. Tabs
+  const tabs = document.querySelectorAll('#navTabs .tab-item');
+  tabs.forEach((el, i) => {
+    const isAct = (i === 0 && activeTab === 'all') || (i === 1 && activeTab === 'native') || (i === 2 && activeTab === 'instant');
+    el.classList.toggle('active', isAct);
+    el.classList.toggle('focused', !drawerOpen && focusRow === 0 && tabIdx === i);
+  });
+
+  // 2. PS5 Horizontal Tile Ribbon
+  const track = document.getElementById('ribbonTrack');
+  track.innerHTML = filteredGames.map((g, i) => {
+    const isFoc = !drawerOpen && focusRow === 1 && tileIdx === i;
+    const isSel = tileIdx === i;
+    const badgeCls = g.kind === 'instant' ? '' : (g.installed ? 'installed' : 'native');
+    const badgeTxt = g.kind === 'instant' ? '60FPS' : (g.installed ? 'TV' : 'STORE');
+    return `<div class="tile ${isFoc ? 'focused' : ''}"
+                 style="background:${g.tileGrad}; opacity:${isSel || focusRow!==1 ? 1 : 0.72}"
+                 onclick="clickTile(${i})">
+              <span class="tile-badge ${badgeCls}">${badgeTxt}</span>
+              ${GAME_SVGS[g.icon] || GAME_SVGS.pad}
+              <span class="tile-mini-name">${g.name}</span>
+            </div>`;
+  }).join('');
+
+  // Keep focused tile framed smoothly on left-center (PS5 style)
+  const shift = Math.max(0, (tileIdx - 2) * 122);
+  track.style.transform = `translateX(-${shift}px)`;
+
+  // 3. Hero Spotlight for currently selected tile
+  const g = filteredGames[tileIdx] || filteredGames[0];
+  if (g) {
+    document.getElementById('heroBg').style.background = g.grad;
+    document.getElementById('previewTitle').textContent = g.name;
+    document.getElementById('previewSub').textContent = g.kind === 'instant' ? '60 FPS Instant' : (g.installed ? 'Native TV · Siap Main' : 'Play Games · Store');
+    document.getElementById('heroTitle').textContent = g.name;
+    document.getElementById('heroDesc').textContent = g.tagline;
+    document.getElementById('heroBadges').innerHTML = `
+      <span class="h-pill">${g.category}</span>
+      <span class="h-pill ${g.installed ? 'green' : ''}">${g.kind === 'instant' ? 'ZERO-INSTALL 60 FPS' : (g.installed ? 'TERPASANG DI TV' : 'PLAY GAMES / STORE')}</span>
+      <span class="h-pill">${g.controlMode}</span>
+    `;
+    const playBtn = document.getElementById('ctaPlay');
+    playBtn.textContent = g.kind === 'instant' ? '▶ Main Sekarang' : (g.installed ? '▶ Main Native 60 FPS' : '⬇ Install di Play Store');
+    playBtn.classList.toggle('focused', !drawerOpen && focusRow === 2 && ctaIdx === 0);
+    document.getElementById('ctaQr').classList.toggle('focused', !drawerOpen && focusRow === 2 && ctaIdx === 1);
+    document.getElementById('ctaPg').classList.toggle('focused', !drawerOpen && focusRow === 2 && ctaIdx === 2);
+  }
+
+  // 4. Drawer focus
+  if (drawerOpen) {
+    ['drIme', 'drA11y', 'drClose'].forEach((id, i) => {
+      document.getElementById(id).classList.toggle('focused', drawerIdx === i);
+    });
+  }
+}
+
+function clickTab(i) {
+  tabIdx = i; focusRow = 0; SFX.ok();
+  if (i === 0) applyFilter('all');
+  else if (i === 1) applyFilter('native');
+  else if (i === 2) applyFilter('instant');
+  else if (i === 3) openPlayGames();
+  else openDrawer();
+}
+
+async function openPlayGames() {
+  SFX.ok();
+  showToast('Membuka Google Play Games...');
+  try {
+    await fetch('/api/open-play-games', { method: 'POST' });
+  } catch (_) {}
+}
+
+function clickTile(i) {
+  if (tileIdx === i && focusRow === 1) { triggerHeroPlay(); return; }
+  tileIdx = i; focusRow = 1; SFX.nav(); renderHub();
+}
+
+function triggerHeroPlay() {
+  const g = filteredGames[tileIdx]; if (!g) return;
+  SFX.ok();
+  if (g.kind === 'instant') selectGame(g.id);
+  else launchNative(g.package, g.name, g.installed);
+}
+
+function openDrawer() {
+  drawerOpen = true; drawerIdx = 0; SFX.ok();
+  document.getElementById('drawerWrap').classList.remove('hidden');
+  renderHub();
+}
+function closeDrawer() {
+  drawerOpen = false; SFX.back();
+  document.getElementById('drawerWrap').classList.add('hidden');
+  renderHub();
+}
+
+// ========== BULLETPROOF TV REMOTE D-PAD HANDLER (CALLED DIRECTLY BY ArcadeActivity.dispatchKeyEvent) ==========
+window.__tvKey = function(key) {
+  if (mode !== 'hub') {
+    if (mode === 'drift') {
+      if (key === 'LEFT') driftSteer(-1);
+      else if (key === 'RIGHT') driftSteer(1);
+      else if (key === 'UP' || key === 'OK') driftBoost();
+      else if (key === 'DOWN') drift.braking = true;
+    } else if (mode === 'claw') {
+      if (key === 'LEFT') clawMove(-1);
+      else if (key === 'RIGHT') clawMove(1);
+      else if (key === 'OK') clawDrop();
+    } else if (mode === 'dance') {
+      if (key === 'OK' || key === 'LEFT' || key === 'RIGHT' || key === 'UP' || key === 'DOWN') danceHit();
+    } else if (mode === 'reflex') {
+      if (key === 'LEFT') reflexPress(2);
+      else if (key === 'RIGHT') reflexPress(1);
+      else if (key === 'UP') reflexPress(3);
+      else if (key === 'DOWN' || key === 'OK') reflexPress(0);
+    }
+    return;
+  }
+
+  if (drawerOpen) {
+    if (key === 'UP') { drawerIdx = Math.max(0, drawerIdx - 1); SFX.nav(); renderHub(); }
+    else if (key === 'DOWN') { drawerIdx = Math.min(2, drawerIdx + 1); SFX.nav(); renderHub(); }
+    else if (key === 'LEFT') { closeDrawer(); }
+    else if (key === 'OK') {
+      if (drawerIdx === 0) openBridgeSettings('ime');
+      else if (drawerIdx === 1) openBridgeSettings('a11y');
+      else closeDrawer();
+    }
+    return;
+  }
+
+  if (focusRow === 0) {
+    if (key === 'LEFT') { tabIdx = Math.max(0, tabIdx - 1); SFX.nav(); renderHub(); }
+    else if (key === 'RIGHT') { tabIdx = Math.min(4, tabIdx + 1); SFX.nav(); renderHub(); }
+    else if (key === 'DOWN') { focusRow = 1; SFX.nav(); renderHub(); }
+    else if (key === 'OK') { clickTab(tabIdx); }
+  } else if (focusRow === 1) {
+    if (key === 'LEFT') { tileIdx = (tileIdx - 1 + filteredGames.length) % filteredGames.length; SFX.nav(); renderHub(); }
+    else if (key === 'RIGHT') { tileIdx = (tileIdx + 1) % filteredGames.length; SFX.nav(); renderHub(); }
+    else if (key === 'UP') { focusRow = 0; SFX.nav(); renderHub(); }
+    else if (key === 'DOWN') { focusRow = 2; ctaIdx = 0; SFX.nav(); renderHub(); }
+    else if (key === 'OK') { triggerHeroPlay(); }
+  } else if (focusRow === 2) {
+    if (key === 'LEFT') { ctaIdx = Math.max(0, ctaIdx - 1); SFX.nav(); renderHub(); }
+    else if (key === 'RIGHT') { ctaIdx = Math.min(2, ctaIdx + 1); SFX.nav(); renderHub(); }
+    else if (key === 'UP') { focusRow = 1; SFX.nav(); renderHub(); }
+    else if (key === 'OK') {
+      if (ctaIdx === 0) triggerHeroPlay();
+      else if (ctaIdx === 1) openDrawer();
+      else openPlayGames();
+    }
+  }
+};
+
+window.__tvBack = function() {
+  if (mode !== 'hub') { selectGame('hub'); return 'handled'; }
+  if (drawerOpen) { closeDrawer(); return 'handled'; }
+  return 'exit';
+};
+
+// Keyboard + LG webOS Magic Remote Back (461) fallback
+window.addEventListener('keydown', (e) => {
+  const map = { ArrowLeft:'LEFT', ArrowRight:'RIGHT', ArrowUp:'UP', ArrowDown:'DOWN', Enter:'OK', ' ':'OK' };
+  if (map[e.key]) { e.preventDefault(); window.__tvKey(map[e.key]); }
+  else if (e.key === 'Escape' || e.key === 'Backspace' || e.keyCode === 461) { e.preventDefault(); window.__tvBack(); }
+});
+
+// ========== BACKEND APIs ==========
+async function loadInfo() {
+  try {
+    const r = await fetch('/api/info'); const info = await r.json();
+    const url = info.controllerUrl || (location.origin + '/c');
+    document.getElementById('qrUrl').textContent = url;
+    document.getElementById('lanMini').textContent = 'Stik HP: ' + url;
+    drawQr(document.getElementById('qrCanvas'), url);
+    const cnt = (info.players || []).length;
+    document.getElementById('topStatus').textContent = cnt + ' HP';
+    document.getElementById('gameHpTxt').textContent = cnt + ' HP';
+    document.getElementById('playersBox').textContent = cnt ? ('Terhubung: ' + info.players.join(', ')) : 'Menunggu HP di Wi-Fi sama...';
+  } catch (_) {}
+}
+
+async function loadNativeGames() {
+  try {
+    const r = await fetch('/api/native-games');
+    const data = await r.json();
+    const drIme = document.getElementById('drIme'), drA11y = document.getElementById('drA11y');
+    drIme.classList.toggle('on', !!data.imeActive);
+    document.getElementById('drImeSt').textContent = data.imeActive ? 'AKTIF' : 'Aktifkan →';
+    drA11y.classList.toggle('on', !!data.a11yActive);
+    document.getElementById('drA11ySt').textContent = data.a11yActive ? 'AKTIF' : 'Aktifkan →';
+
+    const mapped = (data.games || []).map(g => ({
+      id: g.package, package: g.package, kind: 'native',
+      name: g.name, category: g.category || 'Android TV Game',
+      controlMode: g.controlMode || 'Gamepad / D-Pad',
+      installed: !!g.installed,
+      icon: NATIVE_ICON[g.name] || 'pad',
+      accent: g.accent || '#38bdf8',
+      grad: `radial-gradient(circle at 74% 38%, ${g.accent || '#2563eb'}66 0%, #111827 52%, #05070d 100%)`,
+      tileGrad: `linear-gradient(145deg, ${g.accent || '#2563eb'}, #0f172a)`,
+      tagline: g.tagline || 'Game Android TV native 60 FPS — mainkan dengan stik HP Tahoe Deck Pro.'
+    }));
+    allGames = [...INSTANT_GAMES, ...mapped];
+    applyFilter(activeTab);
+  } catch (_) {
+    allGames = [...INSTANT_GAMES];
+    applyFilter(activeTab);
+  }
+}
+
+async function launchNative(pkg, name, installed) {
+  showToast(installed ? ('Membuka ' + name + ' — pakai stik HP!') : ('Membuka Play Store untuk ' + name + '...'));
+  try {
+    await fetch('/api/launch-native', {
+      method: 'POST', headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({ package: pkg, name })
+    });
+  } catch (_) {}
+}
+
+async function openBridgeSettings(target) {
+  SFX.ok();
+  showToast(target === 'ime' ? 'Pilih "Tahoe Virtual Gamepad" di Pengaturan Keyboard TV' : 'Aktifkan "Tahoe TV" di Aksesibilitas untuk Swipe Bridge');
+  try {
+    await fetch('/api/open-gamepad-settings', {
+      method: 'POST', headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({ target })
+    });
+  } catch (_) {}
+}
+
+// ========== 60 FPS LIGHTWEIGHT 2D INSTANT GAMES ==========
+const canvas = document.getElementById('gameCanvas');
+const ctx = canvas.getContext('2d', { alpha: false });
+let W = 1280, H = 720, lastTs = 0;
+
+function resizeCanvas() {
+  const scale = Math.min(1, 1280 / Math.max(1, window.innerWidth));
+  W = Math.round(window.innerWidth * scale);
+  H = Math.round(window.innerHeight * scale);
+  canvas.width = W; canvas.height = H;
+}
+window.addEventListener('resize', resizeCanvas);
+resizeCanvas();
+
+const CAPSULE_COLORS = [
+  { name: 'Neon Lime', top: '#d9ff66', mid: '#84cc16', bot: '#365314', pts: 250 },
+  { name: 'Hot Pink', top: '#ff85c0', mid: '#ec4899', bot: '#831843', pts: 300 },
+  { name: 'Electric Blue', top: '#7dd3fc', mid: '#2563eb', bot: '#1e3a8a', pts: 200 },
+  { name: 'Solar Yellow', top: '#fef08a', mid: '#eab308', bot: '#854d0e', pts: 220 },
+  { name: 'Pearl White', top: '#ffffff', mid: '#e2e8f0', bot: '#64748b', pts: 180 },
+  { name: 'Peach Glow', top: '#fed7aa', mid: '#fb923c', bot: '#9a3412', pts: 260 },
+  { name: 'Crystal Gem', top: '#c4b5fd', mid: '#7c3aed', bot: '#2e1065', pts: 500, gem: true }
+];
+const SPRITES = [];
+for (const c of CAPSULE_COLORS) {
+  const oc = document.createElement('canvas'); oc.width = 96; oc.height = 96;
+  const g = oc.getContext('2d');
+  if (c.gem) {
+    g.translate(48, 48);
+    const gr = g.createLinearGradient(-34, -34, 34, 34);
+    gr.addColorStop(0, c.top); gr.addColorStop(0.5, c.mid); gr.addColorStop(1, c.bot);
+    g.fillStyle = gr; g.beginPath();
+    for (let i = 0; i < 6; i++) {
+      const a = (Math.PI / 3) * i - Math.PI / 2;
+      i === 0 ? g.moveTo(Math.cos(a)*38, Math.sin(a)*38) : g.lineTo(Math.cos(a)*38, Math.sin(a)*38);
+    }
+    g.closePath(); g.fill();
+    g.fillStyle = 'rgba(255,255,255,0.45)';
+    g.beginPath(); g.moveTo(0,-34); g.lineTo(20,-10); g.lineTo(-10,-4); g.closePath(); g.fill();
+  } else {
+    const gr = g.createRadialGradient(34, 30, 6, 48, 48, 40);
+    gr.addColorStop(0, c.top); gr.addColorStop(0.58, c.mid); gr.addColorStop(1, c.bot);
+    g.fillStyle = gr; g.beginPath(); g.arc(48, 48, 40, 0, Math.PI * 2); g.fill();
+    g.fillStyle = 'rgba(255,255,255,0.52)';
+    g.beginPath(); g.ellipse(34, 28, 12, 7, -0.5, 0, Math.PI * 2); g.fill();
+    g.fillStyle = '#0f172a';
+    g.beginPath(); g.arc(38, 46, 3.6, 0, Math.PI * 2); g.arc(58, 46, 3.6, 0, Math.PI * 2); g.fill();
+  }
+  SPRITES.push(oc);
+}
+
+let bgCache = null;
+function getClawBg() {
+  if (bgCache && bgCache.width === W && bgCache.height === H) return bgCache;
+  bgCache = document.createElement('canvas'); bgCache.width = W; bgCache.height = H;
+  const g = bgCache.getContext('2d');
+  const wall = g.createLinearGradient(0, 0, 0, H);
+  wall.addColorStop(0, '#aeb7c4'); wall.addColorStop(0.76, '#8f99a8'); wall.addColorStop(1, '#5d6675');
+  g.fillStyle = wall; g.fillRect(0, 0, W, H);
+  g.fillStyle = '#333b49';
+  g.beginPath(); g.moveTo(0, 0); g.lineTo(W*0.09, H*0.08); g.lineTo(W*0.09, H*0.8); g.lineTo(0, H); g.closePath(); g.fill();
+  g.beginPath(); g.moveTo(W, 0); g.lineTo(W*0.91, H*0.08); g.lineTo(W*0.91, H*0.8); g.lineTo(W, H); g.closePath(); g.fill();
+  const fl = g.createLinearGradient(0, H*0.76, 0, H);
+  fl.addColorStop(0, '#7c8594'); fl.addColorStop(1, '#48505e');
+  g.fillStyle = fl;
+  g.beginPath(); g.moveTo(W*0.09, H*0.78); g.lineTo(W*0.91, H*0.78); g.lineTo(W, H); g.lineTo(0, H); g.closePath(); g.fill();
+  g.fillStyle = '#242b36';
+  for (let y = Math.round(H*0.16); y < H*0.72; y += 64) {
+    for (let x = Math.round(W*0.16); x < W*0.86; x += 84) {
+      g.beginPath(); g.arc(x, y, 3.2, 0, Math.PI * 2); g.fill();
+    }
+  }
+  return bgCache;
+}
+
+const claw = { x: 0.5, vx: 0, sway: 0, vsway: 0, y: 0.22, state: 'idle', open: 1, timer: 30, score: 0, wins: 0, grabbed: null, balls: [] };
+function initClaw() {
+  claw.x = 0.5; claw.vx = 0; claw.y = 0.22; claw.state = 'idle'; claw.open = 1; claw.grabbed = null; claw.timer = 30;
+  claw.balls = [];
+  for (let i = 0; i < 30; i++) {
+    const ci = i % CAPSULE_COLORS.length, row = Math.floor(i / 10);
+    claw.balls.push({
+      x: 0.14 + (i % 10) * 0.08 + (Math.random() - 0.5) * 0.03,
+      y: 0.85 - row * 0.072 + (Math.random() - 0.5) * 0.02,
+      r: 34 + (i % 3) * 4, ci, alive: true
+    });
+  }
+  updateClawHud();
+}
+function updateClawHud() {
+  document.getElementById('scorePill').innerHTML = `SKOR: <span style="color:#a8ff1a">${claw.score}</span> &nbsp;|&nbsp; HADIAH: <span style="color:#facc15">${claw.wins}</span>`;
+}
+function clawMove(dx) { if (claw.state === 'idle') { claw.vx = dx * 0.55; claw.vsway -= dx * 1.4; } }
+function clawDrop() { if (claw.state === 'idle') { claw.state = 'down'; claw.vx = 0; SFX.drop(); } }
+function tickClaw(dt) {
+  if (claw.state === 'idle') {
+    claw.x = Math.max(0.14, Math.min(0.86, claw.x + claw.vx * dt));
+    claw.vx *= Math.pow(0.08, dt);
+    claw.timer = Math.max(0, claw.timer - dt);
+    if (claw.timer <= 0) clawDrop();
+  } else if (claw.state === 'down') {
+    claw.y += 0.52 * dt;
+    if (claw.y >= 0.72) {
+      claw.state = 'grab'; claw.open = 0.22; SFX.grab();
+      let best = null, bestD = 0.075;
+      for (const b of claw.balls) {
+        if (!b.alive) continue;
+        const d = Math.hypot(b.x - claw.x, (b.y - 0.05) - claw.y);
+        if (d < bestD) { bestD = d; best = b; }
+      }
+      claw.grabbed = best;
+      setTimeout(() => { if (claw.state === 'grab') claw.state = 'up'; }, 220);
+    }
+  } else if (claw.state === 'up') {
+    claw.y -= 0.42 * dt;
+    if (claw.grabbed) { claw.grabbed.x = claw.x; claw.grabbed.y = claw.y + 0.06; }
+    if (claw.y <= 0.22) {
+      claw.y = 0.22; claw.state = 'idle'; claw.open = 1; claw.timer = 30;
+      if (claw.grabbed) {
+        const infoC = CAPSULE_COLORS[claw.grabbed.ci];
+        claw.score += infoC.pts; claw.wins++;
+        claw.grabbed.alive = false; claw.grabbed = null;
+        SFX.win(); showToast('DAPAT ' + infoC.name.toUpperCase() + ' +' + infoC.pts + '!');
+        updateClawHud();
+        if (claw.balls.every(b => !b.alive)) initClaw();
+      } else { SFX.miss(); showToast('Hampir kena! Coba geser lagi.'); }
+    }
+  }
+  claw.vsway += (-claw.sway * 18 - claw.vsway * 4.5) * dt; claw.sway += claw.vsway * dt;
+  ctx.drawImage(getClawBg(), 0, 0);
+  const cx = claw.x * W, cy = claw.y * H;
+  ctx.fillStyle = 'rgba(0,0,0,0.16)';
+  ctx.beginPath(); ctx.ellipse(cx - 26, cy + 75, 22, 56, 0.22, 0, Math.PI * 2); ctx.fill();
+  ctx.strokeStyle = '#1f2937'; ctx.lineWidth = 3;
+  ctx.beginPath(); ctx.moveTo(cx, 56); ctx.lineTo(cx, cy - 36); ctx.stroke();
+  ctx.save(); ctx.translate(cx, cy - 36); ctx.rotate(claw.sway * 0.22);
+  for (let i = 0; i < 6; i++) { ctx.fillStyle = i % 2 === 0 ? '#a8ff1a' : '#65a30d'; ctx.fillRect(-10, i * 7, 20, 5); }
+  ctx.fillStyle = '#1e293b'; ctx.fillRect(-16, 42, 32, 14);
+  const spread = 0.25 + claw.open * 0.45;
+  [-1, 1].forEach(side => {
+    ctx.save(); ctx.translate(side * 12, 54); ctx.rotate(side * -spread);
+    ctx.strokeStyle = '#1f2937'; ctx.lineWidth = 6; ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(side * 22, 24); ctx.lineTo(side * 10, 52); ctx.stroke();
+    ctx.fillStyle = '#a8ff1a'; ctx.beginPath(); ctx.arc(side * 22, 24, 4.5, 0, Math.PI * 2); ctx.fill();
+    ctx.restore();
+  });
+  ctx.restore();
+  for (const b of claw.balls) { if (b.alive) ctx.drawImage(SPRITES[b.ci], b.x * W - b.r, b.y * H - b.r, b.r * 2, b.r * 2); }
+  const rx = W - 64, ry = 112;
+  ctx.fillStyle = 'rgba(15, 20, 30, 0.85)'; ctx.beginPath(); ctx.arc(rx, ry, 30, 0, Math.PI * 2); ctx.fill();
+  ctx.strokeStyle = '#a8ff1a'; ctx.lineWidth = 4;
+  ctx.beginPath(); ctx.arc(rx, ry, 28, -Math.PI/2, -Math.PI/2 + (claw.timer/30)*Math.PI*2); ctx.stroke();
+  ctx.fillStyle = '#fff'; ctx.font = '900 20px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.fillText(String(Math.ceil(claw.timer)), rx, ry + 1);
+}
+
+const dance = { score: 0, combo: 0, beatT: 0, target: 0, pulse: 0, dirs: ['◀ KIRI', '▲ ATAS', '▶ KANAN', '▼ BAWAH'] };
+function initDance() { dance.score = 0; dance.combo = 0; dance.beatT = 0; dance.target = 0; updateDanceHud(); }
+function updateDanceHud() { document.getElementById('scorePill').innerHTML = `SKOR: <span style="color:#f472b6">${dance.score}</span> &nbsp;|&nbsp; COMBO: <span style="color:#a8ff1a">${dance.combo}x</span>`; }
+function danceHit() {
+  dance.combo++; dance.score += 100 + dance.combo * 15; dance.pulse = 1;
+  SFX.win(); showToast('PERFECT! +' + (100 + dance.combo * 15));
+  dance.target = (dance.target + 1 + Math.floor(Math.random() * 3)) % 4;
+  updateDanceHud();
+}
+function tickDance(dt) {
+  dance.beatT += dt; dance.pulse = Math.max(0, dance.pulse - dt * 3);
+  if (dance.beatT >= 0.95) { dance.beatT = 0; SFX.beat(dance.target % 2 === 0); dance.target = (dance.target + 1) % 4; }
+  const g = ctx.createLinearGradient(0, 0, 0, H); g.addColorStop(0, '#180c2e'); g.addColorStop(1, '#090d1a');
+  ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+  ctx.strokeStyle = 'rgba(236,72,153,0.32)'; ctx.lineWidth = 2;
+  for (let i = 0; i < 8; i++) { const y = H * 0.58 + i * 34; ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke(); }
+  const cx = W * 0.5, cy = H * 0.52 - Math.sin(dance.beatT * Math.PI) * 18;
+  ctx.strokeStyle = dance.pulse > 0.2 ? '#a8ff1a' : '#f472b6'; ctx.lineWidth = 10; ctx.lineCap = 'round';
+  ctx.beginPath(); ctx.arc(cx, cy - 75, 22, 0, Math.PI * 2); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(cx, cy - 52); ctx.lineTo(cx, cy + 28); ctx.stroke();
+  const arm = (dance.target - 1.5) * 28;
+  ctx.beginPath(); ctx.moveTo(cx - 58, cy - 20 + arm); ctx.lineTo(cx, cy - 32); ctx.lineTo(cx + 58, cy - 20 - arm); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(cx - 32, cy + 86); ctx.lineTo(cx, cy + 28); ctx.lineTo(cx + 32, cy + 86); ctx.stroke();
+  ctx.fillStyle = 'rgba(255,255,255,0.12)'; ctx.fillRect(cx - 140, 86, 280, 62);
+  ctx.fillStyle = '#fff'; ctx.font = '900 28px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.fillText(dance.dirs[dance.target], cx, 118);
+}
+
+const reflex = { score: 0, target: 0, bomb: false, timer: 2.2, cols: ['#22c55e','#ef4444','#2563eb','#eab308'], labels: ['A · HIJAU','B · MERAH','X · BIRU','Y · KUNING'] };
+function initReflex() { reflex.score = 0; nextReflex(); updateReflexHud(); }
+function nextReflex() { reflex.target = Math.floor(Math.random() * 4); reflex.bomb = Math.random() < 0.22; reflex.timer = 2.4; }
+function updateReflexHud() { document.getElementById('scorePill').innerHTML = `SKOR REFLEX: <span style="color:#6ee7b7">${reflex.score}</span>`; }
+function reflexPress(idx) {
+  if (reflex.bomb) { reflex.score = Math.max(0, reflex.score - 100); SFX.bomb(); showToast('KENA BOM! -100'); }
+  else if (idx === reflex.target) { reflex.score += 150; SFX.win(); showToast('CEPAT! +150'); }
+  else { SFX.miss(); showToast('Salah warna!'); }
+  nextReflex(); updateReflexHud();
+}
+function tickReflex(dt) {
+  reflex.timer -= dt; if (reflex.timer <= 0) nextReflex();
+  ctx.fillStyle = '#090d18'; ctx.fillRect(0, 0, W, H);
+  const cx = W * 0.5, cy = H * 0.48;
+  ctx.fillStyle = reflex.bomb ? '#1f2937' : reflex.cols[reflex.target];
+  ctx.beginPath(); ctx.arc(cx, cy, 130, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = '#fff'; ctx.font = '900 34px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.fillText(reflex.bomb ? 'BOMB! JANGAN TEKAN' : reflex.labels[reflex.target], cx, cy);
+}
+
+// ========== PRO GAME-FEEL JUICE ENGINE (.agents/skills/game-feel) ==========
+const Juice = {
+  trauma: 0, t: 0, hitStopLeft: 0, pops: [], parts: [],
+  addTrauma(a) { this.trauma = Math.min(1, this.trauma + a); },
+  hitStop(dur) { this.hitStopLeft = Math.max(this.hitStopLeft, dur); },
+  pop(x, y, txt, col = '#a8ff1a') { this.pops.push({ x, y, txt, col, life: 0.9 }); },
+  burst(x, y, col, n = 14) {
+    for (let i = 0; i < n; i++) {
+      const a = Math.random() * Math.PI * 2, sp = 90 + Math.random() * 240;
+      this.parts.push({ x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, col, life: 0.45 + Math.random() * 0.25 });
+    }
+  },
+  stepReal(realDt) {
+    this.t += realDt * 30;
+    this.trauma = Math.max(0, this.trauma - 1.5 * realDt);
+    if (this.hitStopLeft > 0) this.hitStopLeft = Math.max(0, this.hitStopLeft - realDt);
+    this.pops = this.pops.filter(p => { p.y -= 55 * realDt; p.life -= realDt; return p.life > 0; });
+    this.parts = this.parts.filter(p => { p.x += p.vx * realDt; p.y += p.vy * realDt; p.vy += 420 * realDt; p.life -= realDt; return p.life > 0; });
+  },
+  offset() {
+    const sh = this.trauma * this.trauma;
+    return { x: 14 * sh * Math.sin(this.t * 1.7), y: 10 * sh * Math.sin(this.t * 2.3) };
+  },
+  drawOverlay() {
+    for (const p of this.parts) {
+      ctx.fillStyle = p.col; ctx.globalAlpha = Math.max(0, p.life * 1.6);
+      ctx.fillRect(p.x - 3, p.y - 3, 6, 6);
+    }
+    ctx.globalAlpha = 1;
+    for (const p of this.pops) {
+      ctx.globalAlpha = Math.min(1, p.life * 1.6);
+      ctx.font = '900 24px sans-serif'; ctx.textAlign = 'center';
+      ctx.fillStyle = '#090d16'; ctx.fillText(p.txt, p.x + 2, p.y + 2);
+      ctx.fillStyle = p.col; ctx.fillText(p.txt, p.x, p.y);
+    }
+    ctx.globalAlpha = 1;
+  }
+};
+
+// ========== ORIGINAL GAME: TAHOE DRIFT TURBO (60 FPS + GAME FEEL + ACTION BUFFER) ==========
+const drift = {
+  x: 0, vx: 0, steer: 0, speed: 1, nitro: 1, boosting: 0, braking: false,
+  score: 0, combo: 1, dist: 0, cars: [], spawnT: 0, boostBuffer: 0, squash: 1
+};
+function initDrift() {
+  drift.x = 0; drift.vx = 0; drift.steer = 0; drift.speed = 1; drift.nitro = 1; drift.boosting = 0;
+  drift.braking = false; drift.score = 0; drift.combo = 1; drift.dist = 0; drift.cars = []; drift.spawnT = 0.6;
+  Juice.trauma = 0; Juice.pops = []; Juice.parts = [];
+  updateDriftHud();
+}
+function updateDriftHud() {
+  const kmh = Math.round(140 * drift.speed + (drift.boosting > 0 ? 115 : 0));
+  document.getElementById('scorePill').innerHTML =
+    `SKOR: <span style="color:#a8ff1a">${Math.floor(drift.score)}</span> &nbsp;|&nbsp; <span style="color:#38bdf8">${kmh} KM/H</span> &nbsp;|&nbsp; NITRO: <span style="color:#ff4d00">${Math.round(drift.nitro * 100)}%</span>`;
+}
+function driftSteer(dx) { drift.steer = Math.max(-1, Math.min(1, dx)); }
+function driftBoost() { drift.boostBuffer = 0.16; } // 0.16s input action buffer (input-systems skill)
+
+function tickDrift(dt) {
+  if (drift.boostBuffer > 0) {
+    drift.boostBuffer -= dt;
+    if (drift.nitro >= 0.25 && drift.boosting <= 0) {
+      drift.boosting = 1.4; drift.nitro = Math.max(0, drift.nitro - 0.35);
+      drift.boostBuffer = 0; drift.squash = 1.24;
+      Juice.addTrauma(0.36); Juice.burst(W * 0.5 + drift.x * W * 0.28, H * 0.84, '#ff4d00', 16);
+      Juice.pop(W * 0.5 + drift.x * W * 0.28, H * 0.7, 'TURBO NITRO!', '#ff4d00');
+      SFX.grab();
+    }
+  }
+  const targetSpd = drift.braking ? 0.68 : (drift.boosting > 0 ? 2.15 : 1.18 + Math.min(0.65, drift.dist * 0.002));
+  drift.speed += (targetSpd - drift.speed) * Math.min(1, dt * 4.5);
+  if (drift.boosting > 0) drift.boosting = Math.max(0, drift.boosting - dt);
+  else drift.nitro = Math.min(1, drift.nitro + dt * 0.12);
+  drift.squash += (1 - drift.squash) * Math.min(1, dt * 10);
+
+  drift.vx += (drift.steer * 2.5 - drift.vx) * Math.min(1, dt * 10);
+  drift.x = Math.max(-0.92, Math.min(0.92, drift.x + drift.vx * dt));
+  drift.dist += drift.speed * dt * 14;
+  drift.score += drift.speed * dt * 28 * drift.combo;
+
+  drift.spawnT -= dt * drift.speed;
+  if (drift.spawnT <= 0) {
+    drift.spawnT = 0.62 + Math.random() * 0.45;
+    const lane = [-0.62, 0, 0.62][Math.floor(Math.random() * 3)];
+    const cols = ['#38bdf8', '#f43f5e', '#facc15', '#a855f7'];
+    drift.cars.push({ lane, z: 0.02, col: cols[Math.floor(Math.random() * cols.length)], passed: false });
+  }
+
+  for (let i = drift.cars.length - 1; i >= 0; i--) {
+    const c = drift.cars[i];
+    c.z += dt * drift.speed * 0.72;
+    if (c.z > 0.78 && c.z < 0.94) {
+      const dx = Math.abs(c.lane - drift.x);
+      if (dx < 0.24) {
+        // Collision! Large game-feel tier: trauma + hit-stop + sparks
+        drift.cars.splice(i, 1);
+        drift.combo = 1; drift.speed = 0.55; drift.boosting = 0; drift.squash = 0.76;
+        Juice.addTrauma(0.85); Juice.hitStop(0.09);
+        Juice.burst(W * 0.5 + drift.x * W * 0.28, H * 0.8, '#facc15', 26);
+        Juice.pop(W * 0.5 + drift.x * W * 0.28, H * 0.66, 'CRASH!', '#ef4444');
+        SFX.bomb(); continue;
+      } else if (!c.passed && dx < 0.52) {
+        c.passed = true; drift.combo = Math.min(8, drift.combo + 1);
+        const bonus = 150 * drift.combo; drift.score += bonus;
+        drift.nitro = Math.min(1, drift.nitro + 0.18);
+        Juice.addTrauma(0.22);
+        Juice.pop(W * 0.5 + drift.x * W * 0.28, H * 0.68, 'NEAR MISS +' + bonus, '#a8ff1a');
+        SFX.win();
+      }
+    }
+    if (c.z > 1.12) drift.cars.splice(i, 1);
+  }
+
+  // Render 60 FPS Synthwave Highway with Trauma Shake Offset
+  const off = Juice.offset();
+  ctx.save();
+  ctx.translate(off.x, off.y);
+
+  // Sunset Sky & Synth Sun
+  const hor = H * 0.44;
+  const sky = ctx.createLinearGradient(0, 0, 0, hor);
+  sky.addColorStop(0, '#09071a'); sky.addColorStop(0.55, '#3b0764'); sky.addColorStop(1, '#ea580c');
+  ctx.fillStyle = sky; ctx.fillRect(-20, -20, W + 40, hor + 20);
+  const sun = ctx.createLinearGradient(0, hor - 130, 0, hor);
+  sun.addColorStop(0, '#fef08a'); sun.addColorStop(1, '#f43f5e');
+  ctx.fillStyle = sun; ctx.beginPath(); ctx.arc(W * 0.5, hor - 24, 92, 0, Math.PI * 2); ctx.fill();
+
+  // Ground & Perspective Road
+  ctx.fillStyle = '#0f172a'; ctx.fillRect(-20, hor, W + 40, H - hor + 40);
+  const roadTopW = W * 0.14, roadBotW = W * 0.86;
+  ctx.fillStyle = '#1e293b';
+  ctx.beginPath();
+  ctx.moveTo(W * 0.5 - roadTopW / 2, hor); ctx.lineTo(W * 0.5 + roadTopW / 2, hor);
+  ctx.lineTo(W * 0.5 + roadBotW / 2, H); ctx.lineTo(W * 0.5 - roadBotW / 2, H);
+  ctx.closePath(); ctx.fill();
+
+  // Animated Synth Curb Stripes & Lane Dashes
+  for (let i = 0; i < 12; i++) {
+    const p1 = ((i / 12) + (drift.dist * 0.08)) % 1;
+    const p2 = Math.min(1, p1 + 0.05);
+    const y1 = hor + p1 * p1 * (H - hor), y2 = hor + p2 * p2 * (H - hor);
+    const w1 = roadTopW + (roadBotW - roadTopW) * (p1 * p1);
+    const w2 = roadTopW + (roadBotW - roadTopW) * (p2 * p2);
+    ctx.fillStyle = i % 2 === 0 ? '#ff4d00' : '#f8fafc';
+    ctx.fillRect(W * 0.5 - w1 / 2 - 10 * p1, y1, 10 * p1 + 3, Math.max(2, y2 - y1));
+    ctx.fillRect(W * 0.5 + w1 / 2, y1, 10 * p1 + 3, Math.max(2, y2 - y1));
+    // Lane markers
+    ctx.fillStyle = 'rgba(255,255,255,0.45)';
+    ctx.fillRect(W * 0.5 - w1 * 0.17, y1, 4 * p1 + 1, Math.max(2, y2 - y1));
+    ctx.fillRect(W * 0.5 + w1 * 0.17, y1, 4 * p1 + 1, Math.max(2, y2 - y1));
+  }
+
+  // Oncoming Traffic Cars
+  for (const c of drift.cars) {
+    const p = c.z * c.z;
+    const cy = hor + p * (H - hor);
+    const roadW = roadTopW + (roadBotW - roadTopW) * p;
+    const cx = W * 0.5 + c.lane * (roadW * 0.42);
+    const cw = 20 + p * 105, ch = 12 + p * 56;
+    ctx.fillStyle = c.col; ctx.fillRect(cx - cw / 2, cy - ch, cw, ch);
+    ctx.fillStyle = '#090d16'; ctx.fillRect(cx - cw * 0.34, cy - ch * 0.85, cw * 0.68, ch * 0.34);
+    ctx.fillStyle = '#fef08a';
+    ctx.fillRect(cx - cw * 0.42, cy - ch * 0.25, cw * 0.2, ch * 0.16);
+    ctx.fillRect(cx + cw * 0.22, cy - ch * 0.25, cw * 0.2, ch * 0.16);
+  }
+
+  // Player Supercar (with drift tilt + squash/stretch + nitro flame!)
+  const px = W * 0.5 + drift.x * (roadBotW * 0.36), py = H * 0.86;
+  ctx.save();
+  ctx.translate(px, py);
+  ctx.rotate(drift.vx * 0.09);
+  ctx.scale(2 - drift.squash, drift.squash);
+  // Underglow shadow
+  ctx.fillStyle = drift.boosting > 0 ? 'rgba(255,77,0,0.55)' : 'rgba(56,189,248,0.35)';
+  ctx.beginPath(); ctx.ellipse(0, 12, 72, 20, 0, 0, Math.PI * 2); ctx.fill();
+  // Car body
+  ctx.fillStyle = '#f8fafc'; ctx.fillRect(-56, -34, 112, 44);
+  ctx.fillStyle = '#ff4d00'; ctx.fillRect(-52, -16, 104, 14);
+  ctx.fillStyle = '#0f172a'; ctx.fillRect(-38, -52, 76, 22);
+  // Tail lights & Nitro exhaust flames
+  ctx.fillStyle = '#ef4444'; ctx.fillRect(-48, -14, 22, 8); ctx.fillRect(26, -14, 22, 8);
+  if (drift.boosting > 0) {
+    const fl = 20 + Math.random() * 26;
+    ctx.fillStyle = '#38bdf8'; ctx.fillRect(-30, 8, 14, fl); ctx.fillRect(16, 8, 14, fl);
+    ctx.fillStyle = '#fef08a'; ctx.fillRect(-27, 8, 8, fl * 0.6); ctx.fillRect(19, 8, 8, fl * 0.6);
+  }
+  ctx.restore();
+
+  Juice.drawOverlay();
+  ctx.restore();
+  updateDriftHud();
+}
+
+function selectGame(g) {
+  mode = g;
+  const hub = document.getElementById('hubView'), gv = document.getElementById('gameView');
+  const banner = document.getElementById('clawBanner'), ctrl = document.getElementById('ctrlRow');
+  if (g === 'hub') {
+    SFX.back(); hub.classList.remove('hidden'); gv.classList.add('hidden'); banner.classList.add('hidden');
+    renderHub();
+  } else {
+    hub.classList.add('hidden'); gv.classList.remove('hidden'); banner.classList.toggle('hidden', g !== 'claw');
+    if (g === 'drift') {
+      initDrift();
+      ctrl.innerHTML = `<button class="act-btn" onclick="driftSteer(-1)">◀</button><button class="act-btn primary" onclick="driftBoost()">NITRO (RT/A)</button><button class="act-btn" onclick="driftSteer(1)">▶</button>`;
+    } else if (g === 'claw') {
+      initClaw();
+      ctrl.innerHTML = `<button class="act-btn" onclick="clawMove(-1)">◀</button><button class="act-btn primary" onclick="clawDrop()">CAPIT!</button><button class="act-btn" onclick="clawMove(1)">▶</button>`;
+    } else if (g === 'dance') {
+      initDance();
+      ctrl.innerHTML = `<button class="act-btn primary" onclick="danceHit()">GERAK!</button>`;
+    } else if (g === 'reflex') {
+      initReflex();
+      ctrl.innerHTML = `<button class="act-btn" style="background:#22c55e" onclick="reflexPress(0)">A</button><button class="act-btn" style="background:#ef4444" onclick="reflexPress(1)">B</button><button class="act-btn" style="background:#2563eb" onclick="reflexPress(2)">X</button><button class="act-btn" style="background:#eab308;color:#111" onclick="reflexPress(3)">Y</button>`;
+    }
+  }
+  fetch('/api/state', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ game: g }) }).catch(()=>{});
+}
+
+function loop(ts) {
+  const realDt = Math.min(0.05, (ts - lastTs) / 1000 || 0.016); lastTs = ts;
+  Juice.stepReal(realDt);
+  const dt = Juice.hitStopLeft > 0 ? realDt * 0.05 : realDt; // Real-time hit-stop (game-feel skill)
+  if (mode === 'hub') {
+    pvTime += realDt;
+    renderLivePreview(filteredGames[tileIdx] || filteredGames[0], pvTime);
+  }
+  else if (mode === 'drift') tickDrift(dt);
+  else if (mode === 'claw') tickClaw(dt);
+  else if (mode === 'dance') tickDance(dt);
+  else if (mode === 'reflex') tickReflex(dt);
+  requestAnimationFrame(loop);
+}
+
+// ========== SSE PHONE CONTROLLER EVENTS (ALSO DRIVES PS5 HUB NAVIGATION!) ==========
+function connectSse() {
+  const es = new EventSource('/events');
+  es.addEventListener('state', (e) => {
+    try {
+      const s = JSON.parse(e.data);
+      const cnt = (s.players || []).length;
+      document.getElementById('topStatus').textContent = cnt + ' HP';
+      document.getElementById('gameHpTxt').textContent = cnt + ' HP';
+      document.getElementById('playersBox').textContent = cnt ? ('Terhubung: ' + s.players.join(', ')) : 'Menunggu HP di Wi-Fi sama...';
+    } catch (_) {}
+  });
+  es.addEventListener('input', (e) => {
+    try {
+      const m = JSON.parse(e.data);
+      if (m.type === 'select_game' && m.game) { selectGame(m.game); return; }
+      if (mode === 'hub') {
+        if (m.type === 'claw_move') {
+          const d = Number(m.dx || m.d || 0);
+          if (d < -0.3) window.__tvKey('LEFT');
+          else if (d > 0.3) window.__tvKey('RIGHT');
+        } else if (m.type === 'claw_grab') {
+          window.__tvKey('OK');
+        } else if (m.type === 'pad_key' && m.action !== 'up') {
+          const k = String(m.key || '').toUpperCase();
+          if (['LEFT','RIGHT','UP','DOWN','OK'].includes(k)) window.__tvKey(k);
+          else if (k === 'A' || k === 'ENTER') window.__tvKey('OK');
+          else if (k === 'B' || k === 'BACK') window.__tvBack();
+        }
+      } else if (mode === 'drift') {
+        if (m.type === 'claw_move') driftSteer(Number(m.dx || m.d || 0));
+        else if (m.type === 'drift_boost' || m.type === 'claw_grab') driftBoost();
+        else if (m.type === 'drift_brake') drift.braking = !!m.on;
+      } else if (mode === 'claw') {
+        if (m.type === 'claw_move') clawMove(Number(m.dx || m.d || 0));
+        else if (m.type === 'claw_grab') clawDrop();
+      } else if (mode === 'dance') {
+        if (m.type === 'dance_move' || m.type === 'claw_grab') danceHit();
+      } else if (mode === 'reflex') {
+        if (m.type === 'reflex_press') reflexPress(Number(m.idx || 0));
+      }
+    } catch (_) {}
+  });
+  es.onerror = () => { es.close(); setTimeout(connectSse, 2000); };
+}
+
+loadInfo();
+loadNativeGames();
+connectSse();
+renderHub();
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>

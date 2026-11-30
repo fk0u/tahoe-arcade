@@ -1,0 +1,24 @@
+; Engine configuration file.
+; Open this folder in Godot 4.3+ to edit or export Tahoe Arcade's own 60 FPS games
+; for Android TV (native APK/AAR) and LG webOS / Browser (HTML5 Compatibility single-threaded).
+
+config_version=5
+
+[application]
+
+config/name="Tahoe Lucky Grab (Godot 4)"
+run/main_scene="res://main.tscn"
+config/features=PackedStringArray("4.3", "GL Compatibility")
+
+[display]
+
+window/size/viewport_width=1280
+window/size/viewport_height=720
+window/stretch/mode="canvas_items"
+window/stretch/aspect="expand"
+
+[rendering]
+
+renderer/rendering_method="gl_compatibility"
+renderer/rendering_method.mobile="gl_compatibility"
+textures/vram_compression/import_etc2_astc=true

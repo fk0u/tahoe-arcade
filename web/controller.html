@@ -1,0 +1,914 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+<title>Tahoe Controller · Tahoe Deck Pro MK-II</title>
+<style>
+  :root {
+    --shell-1: #edf0f5;
+    --shell-2: #d8dde6;
+    --shell-3: #bcc4d2;
+    --grip-bg: #222731;
+    --grip-edge: #151921;
+    --ink: #1a202c;
+    --muted: #586274;
+    --oled: #05070b;
+    --accent: #ff4d00;
+    --accent-glow: rgba(255, 77, 0, 0.55);
+    --lime: #a8ff1a;
+    --cyan: #38bdf8;
+    --green: #22c55e;
+    --red: #ef4444;
+    --blue: #2563eb;
+    --yellow: #eab308;
+    --screw: #7d8696;
+  }
+  /* Theme Skin 2: Stealth Obsidian (Xbox Elite Dark) */
+  body.theme-obsidian {
+    --shell-1: #2b313e;
+    --shell-2: #1f242f;
+    --shell-3: #141820;
+    --grip-bg: #11141b;
+    --grip-edge: #07090d;
+    --ink: #e2e8f0;
+    --muted: #8b96aa;
+    --screw: #4b5568;
+  }
+  /* Theme Skin 3: Cyber Titanium */
+  body.theme-cyber {
+    --shell-1: #1d2536;
+    --shell-2: #131a29;
+    --shell-3: #0b101b;
+    --grip-bg: #0c1220;
+    --grip-edge: #050810;
+    --ink: #e2e8f0;
+    --muted: #7dd3fc;
+    --accent: #a8ff1a;
+    --accent-glow: rgba(168, 255, 26, 0.5);
+    --screw: #334155;
+  }
+
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; user-select: none; -webkit-user-select: none; }
+  html, body {
+    margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden;
+    background: radial-gradient(circle at 50% 25%, #1d2230, #080a0f 85%);
+    color: var(--ink);
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, sans-serif;
+    display: flex; align-items: center; justify-content: center;
+    touch-action: none;
+  }
+
+  /* ========== STRICT LANDSCAPE-ONLY LOCK GATE (ZERO EXCEPTIONS) ========== */
+  .rotate-gate {
+    position: fixed; inset: 0; z-index: 9999;
+    background: radial-gradient(circle at 50% 28%, #1d2332, #07090e 84%);
+    color: #f8fafc; display: none; flex-direction: column;
+    align-items: center; justify-content: center; text-align: center;
+    padding: 32px 26px; gap: 18px;
+  }
+  .rotate-gate.show { display: flex; }
+  .rotate-phone {
+    width: 80px; height: 138px; border-radius: 18px;
+    border: 4px solid #e2e8f0; background: #131822; position: relative;
+    box-shadow: 0 0 40px rgba(255,77,0,0.42);
+    animation: tiltPhone 2.1s ease-in-out infinite;
+  }
+  .rotate-phone::before {
+    content: ""; position: absolute; top: 10px; left: 50%; transform: translateX(-50%);
+    width: 24px; height: 4px; border-radius: 999px; background: #64748b;
+  }
+  .rotate-phone::after {
+    content: "●"; position: absolute; bottom: 10px; left: 50%; transform: translateX(-50%);
+    color: #ff4d00; font-size: 16px;
+  }
+  @keyframes tiltPhone {
+    0%, 18% { transform: rotate(0deg); }
+    48%, 78% { transform: rotate(-90deg); }
+    100% { transform: rotate(0deg); }
+  }
+  .gate-pill {
+    font-family: ui-monospace, Menlo, monospace; font-size: 11px; font-weight: 900;
+    letter-spacing: 1.5px; color: var(--lime); background: rgba(168,255,26,0.12);
+    border: 1px solid rgba(168,255,26,0.45); padding: 6px 14px; border-radius: 999px;
+  }
+  .rotate-gate h1 { margin: 0; font-size: 24px; font-weight: 900; letter-spacing: -0.4px; }
+  .rotate-gate p { margin: 0; font-size: 14px; line-height: 1.5; color: #94a3b8; max-width: 320px; }
+  .fs-lock-btn {
+    padding: 14px 26px; border-radius: 999px; border: none;
+    background: #ff4d00; color: #fff; font-size: 14px; font-weight: 900;
+    box-shadow: 0 10px 28px rgba(255,77,0,0.48); cursor: pointer;
+  }
+  .fs-lock-btn:active { transform: scale(0.96); }
+
+  @media (orientation: portrait) {
+    .rotate-gate { display: flex !important; }
+    .deck { display: none !important; }
+  }
+
+  /* ========== CNC MACHINED PRO HANDHELD CHASSIS (LANDSCAPE ONLY) ========== */
+  .deck {
+    width: 100vw; height: 100dvh; max-width: 980px; max-height: 468px;
+    padding-left: env(safe-area-inset-left, 0px);
+    padding-right: env(safe-area-inset-right, 0px);
+    background: linear-gradient(175deg, var(--shell-1) 0%, var(--shell-2) 52%, var(--shell-3) 100%);
+    border-radius: 36px; border: 3px solid #262c38;
+    box-shadow: 0 28px 70px rgba(0,0,0,0.84), inset 0 2px 1px rgba(255,255,255,0.45), inset 0 -4px 10px rgba(0,0,0,0.28);
+    display: flex; flex-direction: column; overflow: hidden; position: relative;
+  }
+  /* DualSense-style ambient RGB top light bar */
+  .lightbar {
+    position: absolute; top: 0; left: 26%; right: 26%; height: 4px; z-index: 10;
+    background: var(--accent); border-radius: 0 0 8px 8px;
+    box-shadow: 0 0 16px 3px var(--accent-glow);
+    transition: background 0.25s, box-shadow 0.25s;
+  }
+  /* Corner precision torx screws */
+  .screw {
+    position: absolute; width: 7px; height: 7px; border-radius: 50%; z-index: 6;
+    background: radial-gradient(circle at 35% 35%, rgba(255,255,255,0.5), var(--screw));
+    box-shadow: inset 0 1px 2px rgba(0,0,0,0.6); pointer-events: none;
+  }
+  .sc-tl { top: 10px; left: 12px; } .sc-tr { top: 10px; right: 12px; }
+  .sc-bl { bottom: 10px; left: 12px; } .sc-br { bottom: 10px; right: 12px; }
+
+  /* TOP SHOULDER TRIGGERS & BUMPERS */
+  .shoulders {
+    display: grid; grid-template-columns: 94px 86px 1fr 86px 94px; gap: 8px;
+    padding: 9px 18px 6px; align-items: center;
+    background: linear-gradient(180deg, rgba(255,255,255,0.22), transparent);
+    border-bottom: 1.5px solid rgba(0,0,0,0.16);
+  }
+  .trig {
+    height: 32px; border-radius: 10px; border: 1.5px solid #7f889a; position: relative; overflow: hidden;
+    background: linear-gradient(180deg, #f8fafc, #c7cfdc);
+    color: #1e293b; font-size: 10.5px; font-weight: 900; letter-spacing: 0.9px;
+    box-shadow: 0 3px 0 #6e7788, inset 0 1px 0 rgba(255,255,255,0.85);
+    cursor: pointer; transition: transform 0.04s, box-shadow 0.04s;
+  }
+  .trig.l2r2 {
+    background: linear-gradient(180deg, #323947, #191e27); color: #e2e8f0;
+    border-color: #0e1218; box-shadow: 0 3px 0 #07090d, inset 0 1px 0 rgba(255,255,255,0.18);
+  }
+  .trig-fill {
+    position: absolute; left: 0; top: 0; bottom: 0; width: 0%;
+    background: linear-gradient(90deg, var(--accent), #ff8c42); opacity: 0.35; pointer-events: none;
+    transition: width 0.06s;
+  }
+  .trig.pressed, .trig:active {
+    transform: translateY(3px); box-shadow: none;
+    background: linear-gradient(180deg, var(--accent), #c93b00); color: #fff; border-color: #9e2e00;
+  }
+  .trig.pressed .trig-fill { width: 100%; opacity: 0.25; }
+
+  .top-center { display: flex; align-items: center; justify-content: center; gap: 5px; }
+  .mode-pill {
+    padding: 5px 10px; border-radius: 999px; font-size: 9.5px; font-weight: 900; letter-spacing: 0.7px;
+    background: rgba(0,0,0,0.12); color: var(--ink); border: 1.5px solid rgba(0,0,0,0.18); cursor: pointer;
+  }
+  .mode-pill.active { background: var(--accent); color: #fff; border-color: transparent; box-shadow: 0 0 12px var(--accent-glow); }
+  body.theme-cyber .mode-pill.active { color: #0b101b; }
+
+  /* 3-COLUMN ERGONOMIC CONSOLE BODY */
+  .body-grid {
+    flex: 1; display: grid; grid-template-columns: 1.08fr 1.18fr 1.08fr;
+    align-items: stretch; padding: 6px 12px 8px; gap: 10px; min-height: 0;
+  }
+
+  /* SCULPTED RUBBERIZED CARBON GRIP PODS (LEFT & RIGHT) */
+  .grip-pod {
+    background:
+      radial-gradient(rgba(255,255,255,0.06) 1px, transparent 1px) 0 0 / 8px 8px,
+      linear-gradient(160deg, var(--grip-bg), var(--grip-edge));
+    border-radius: 26px; border: 2px solid rgba(255,255,255,0.08);
+    box-shadow: inset 0 4px 14px rgba(0,0,0,0.65), 0 2px 0 rgba(255,255,255,0.18);
+    padding: 8px 10px; display: flex; flex-direction: column; justify-content: space-between;
+    position: relative;
+  }
+  .grip-row { width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+
+  /* REAR PRO PADDLES (M1 / M2 - XBOX ELITE STYLE) */
+  .paddle {
+    padding: 6px 10px; border-radius: 10px; border: 1.5px solid #475569;
+    background: linear-gradient(180deg, #334155, #1e293b); color: #cbd5e1;
+    font-size: 9px; font-weight: 900; letter-spacing: 0.9px; cursor: pointer;
+    box-shadow: 0 2px 0 #090d16;
+  }
+  .paddle.pressed, .paddle:active { transform: translateY(2px); box-shadow: none; background: var(--accent); color: #fff; border-color: var(--accent); }
+
+  /* HALL-EFFECT 360° ANALOG STICK WITH DIRECTIONAL LED RING */
+  .stick-wrap { display: flex; flex-direction: column; align-items: center; gap: 3px; }
+  .stick-base {
+    width: 106px; height: 106px; border-radius: 50%; position: relative; touch-action: none;
+    background: radial-gradient(circle at 50% 45%, #181e2a, #090c12 85%);
+    border: 3px solid #3c4659;
+    box-shadow: inset 0 8px 18px rgba(0,0,0,0.85), 0 0 0 1px rgba(255,255,255,0.1);
+  }
+  .stick-base.sm { width: 92px; height: 92px; }
+  .stick-halo {
+    position: absolute; inset: -3px; border-radius: 50%; pointer-events: none;
+    border: 2.5px solid transparent; opacity: 0; transition: opacity 0.1s;
+    box-shadow: 0 0 14px var(--accent-glow);
+  }
+  .stick-base.active .stick-halo { opacity: 1; border-color: var(--accent); }
+  .stick-knob {
+    width: 52px; height: 52px; border-radius: 50%; position: absolute; left: 24px; top: 24px;
+    background: radial-gradient(circle at 35% 28%, #525d72, #252c3a 60%, #10141c);
+    border: 2.5px solid #090d14;
+    box-shadow: 0 8px 16px rgba(0,0,0,0.75), inset 0 2px 3px rgba(255,255,255,0.24);
+    pointer-events: none; display: grid; place-items: center;
+  }
+  .stick-base.sm .stick-knob { width: 44px; height: 44px; left: 21px; top: 21px; }
+  .stick-knob::after {
+    content: ""; width: 26px; height: 26px; border-radius: 50%;
+    border: 2px dotted rgba(255,255,255,0.34);
+    box-shadow: inset 0 4px 8px rgba(0,0,0,0.8);
+  }
+  .stick-lbl { font-size: 8px; font-weight: 900; letter-spacing: 0.9px; color: #94a3b8; }
+
+  /* XBOX ELITE SERIES 2 FACETED METALLIC 8-WAY DISH D-PAD */
+  .dpad-dish {
+    position: relative; width: 106px; height: 106px; border-radius: 50%;
+    background: radial-gradient(circle at 42% 35%, #556075, #222937 68%, #11151e);
+    border: 2.5px solid #475569;
+    box-shadow: inset 0 4px 10px rgba(255,255,255,0.16), 0 6px 14px rgba(0,0,0,0.6);
+    transition: transform 0.05s;
+  }
+  .dpad-dish.tilt-up { transform: perspective(200px) rotateX(14deg); }
+  .dpad-dish.tilt-down { transform: perspective(200px) rotateX(-14deg); }
+  .dpad-dish.tilt-left { transform: perspective(200px) rotateY(-14deg); }
+  .dpad-dish.tilt-right { transform: perspective(200px) rotateY(14deg); }
+  .dp {
+    position: absolute; border: none; background: transparent; color: #cbd5e1;
+    font-size: 12px; font-weight: 900; display: grid; place-items: center; cursor: pointer;
+  }
+  .dp.pressed { color: var(--lime); text-shadow: 0 0 10px var(--lime); }
+  .dp-u { top: 2px; left: 32px; width: 38px; height: 36px; }
+  .dp-d { bottom: 2px; left: 32px; width: 38px; height: 36px; }
+  .dp-l { left: 2px; top: 32px; width: 36px; height: 38px; }
+  .dp-r { right: 2px; top: 32px; width: 36px; height: 38px; }
+  .dp-hub {
+    position: absolute; left: 35px; top: 35px; width: 32px; height: 32px; border-radius: 50%;
+    background: radial-gradient(circle at 50% 50%, #161b25, #2b3344);
+    border: 1.5px solid rgba(255,255,255,0.16); pointer-events: none;
+  }
+
+  /* 3D TRANSLUCENT XBOX JEWEL ABXY BUTTONS */
+  .abxy { position: relative; width: 126px; height: 126px; }
+  .face {
+    position: absolute; width: 43px; height: 43px; border-radius: 50%;
+    border: 2px solid rgba(0,0,0,0.55); color: #fff; font-size: 16px; font-weight: 900;
+    cursor: pointer;
+    box-shadow: 0 4px 0 rgba(0,0,0,0.65), 0 8px 14px rgba(0,0,0,0.45), inset 0 3px 5px rgba(255,255,255,0.62);
+    transition: transform 0.04s, box-shadow 0.04s;
+  }
+  .face.pressed, .face:active {
+    transform: translateY(3.5px) scale(0.94);
+    box-shadow: 0 1px 0 rgba(0,0,0,0.6), 0 0 18px currentColor, inset 0 2px 7px rgba(0,0,0,0.4);
+  }
+  .f-y { top: 0; left: 41px; background: radial-gradient(circle at 35% 26%, #fef08a, #ca8a04 72%); color: #1c1917; }
+  .f-x { top: 41px; left: 0; background: radial-gradient(circle at 35% 26%, #93c5fd, #1d4ed8 72%); }
+  .f-b { top: 41px; right: 0; background: radial-gradient(circle at 35% 26%, #fca5a5, #b91c1c 72%); }
+  .f-a { bottom: 0; left: 41px; background: radial-gradient(circle at 35% 26%, #86efac, #15803d 72%); }
+
+  /* CENTER BRIDGE: LIVE 60 FPS CANVAS OLED + HARDWARE SWITCHES + GUIDE + MECH 3-KEY */
+  .center-bridge {
+    display: flex; flex-direction: column; justify-content: space-between; gap: 6px; padding: 2px 4px;
+  }
+  .oled-frame {
+    background: var(--oled); border-radius: 16px; border: 2px solid #262c38;
+    overflow: hidden; position: relative; height: 92px;
+    box-shadow: inset 0 5px 16px rgba(0,0,0,0.95), 0 1px 0 rgba(255,255,255,0.35);
+  }
+  #oledCanvas { width: 100%; height: 100%; display: block; }
+  .oled-tune-btn {
+    position: absolute; top: 6px; right: 7px; z-index: 4;
+    background: rgba(255,255,255,0.1); border: 1px solid rgba(255,255,255,0.22);
+    color: #e2e8f0; border-radius: 6px; padding: 2px 6px; font-size: 9px; font-weight: 900;
+    cursor: pointer; font-family: ui-monospace, Menlo, monospace;
+  }
+  .oled-tune-btn.active { background: var(--accent); color: #fff; border-color: var(--accent); }
+
+  .toggles-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; }
+  .ic { width: 13px; height: 13px; stroke: currentColor; fill: none; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; vertical-align: -2px; flex-shrink: 0; }
+  .tog-badge {
+    border: 1.5px solid rgba(0,0,0,0.22); background: rgba(255,255,255,0.45); padding: 4px 2px;
+    border-radius: 8px; font-size: 8.5px; font-weight: 900; color: #1e293b; cursor: pointer;
+    display: inline-flex; align-items: center; justify-content: center; gap: 3px;
+  }
+  body.theme-obsidian .tog-badge, body.theme-cyber .tog-badge {
+    background: rgba(255,255,255,0.08); color: #cbd5e1; border-color: rgba(255,255,255,0.16);
+  }
+  .tog-badge.on { background: #141923; color: var(--lime); border-color: var(--lime); }
+
+  .dots-grid { display: grid; grid-template-columns: repeat(20, 1fr); gap: 3px; padding: 0 4px; }
+  .dots-grid i { width: 3px; height: 3px; border-radius: 50%; background: rgba(20,25,35,0.65); display: block; margin: auto; }
+  body.theme-obsidian .dots-grid i, body.theme-cyber .dots-grid i { background: rgba(255,255,255,0.22); }
+
+  .guide-row { display: flex; align-items: center; justify-content: center; gap: 14px; }
+  .sys-btn {
+    padding: 6px 12px; border-radius: 999px; border: 1.5px solid #7f889a;
+    background: linear-gradient(180deg, #f8fafc, #cfd5de); color: #1e293b;
+    font-size: 8.5px; font-weight: 900; letter-spacing: 0.8px; cursor: pointer;
+    box-shadow: 0 2px 0 #6e7788;
+  }
+  .sys-btn:active, .sys-btn.pressed { transform: translateY(2px); box-shadow: none; background: var(--accent); color: #fff; }
+  .guide-orb {
+    width: 48px; height: 48px; border-radius: 50%; border: 2.5px solid var(--green);
+    background: radial-gradient(circle at 34% 28%, #ffffff, #cbd5e1 62%, #64748b);
+    color: #0f172a; font-weight: 900; font-size: 18px; cursor: pointer;
+    box-shadow: 0 5px 12px rgba(0,0,0,0.4), 0 0 16px rgba(34,197,94,0.55);
+    animation: breatheOrb 2.8s ease-in-out infinite;
+  }
+  @keyframes breatheOrb {
+    0%, 100% { box-shadow: 0 5px 12px rgba(0,0,0,0.4), 0 0 10px rgba(34,197,94,0.45); }
+    50% { box-shadow: 0 5px 12px rgba(0,0,0,0.4), 0 0 22px rgba(34,197,94,0.85); }
+  }
+  .guide-orb:active, .guide-orb.pressed { transform: scale(0.91); }
+
+  /* TEENAGE ENGINEERING CONCAVE 3-KEY BAR */
+  .mech-bar {
+    display: grid; grid-template-columns: repeat(3, 1fr);
+    border: 2px solid #262c38; border-radius: 14px; overflow: hidden; background: #dfe3e9;
+  }
+  .mkey {
+    height: 46px; border: none; border-right: 1.5px solid #262c38;
+    background: radial-gradient(circle at 50% 48%, #cdd4df 0%, #eef1f5 70%);
+    display: grid; place-items: center; cursor: pointer; font-size: 16px; color: #334155;
+  }
+  .mkey:last-child { border-right: none; }
+  .mkey:active, .mkey.pressed { background: radial-gradient(circle at 50% 50%, #b4bdcb 0%, #d4dce6 75%); }
+  .orange-dot { width: 18px; height: 18px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 12px var(--accent-glow); }
+
+  /* PRO TUNING MODAL OVERLAY (DEADZONE / SOUND PROFILE / SKIN / TURBO) */
+  .pro-modal {
+    position: absolute; inset: 46px 18% 12px; z-index: 30;
+    background: rgba(9, 12, 20, 0.96); color: #f8fafc;
+    border: 2px solid var(--accent); border-radius: 20px;
+    padding: 14px 18px; display: none; flex-direction: column; justify-content: space-between;
+    box-shadow: 0 20px 50px rgba(0,0,0,0.85);
+  }
+  .pro-modal.open { display: flex; }
+  .pm-head { display: flex; justify-content: space-between; align-items: center; font-size: 12px; font-weight: 900; letter-spacing: 1px; color: var(--lime); }
+  .pm-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; font-size: 11px; font-weight: 800; }
+  .pm-btns { display: flex; gap: 6px; }
+  .pm-chip {
+    padding: 5px 10px; border-radius: 8px; border: 1px solid #334155;
+    background: #171e2e; color: #cbd5e1; font-size: 10px; font-weight: 900; cursor: pointer;
+  }
+  .pm-chip.on { background: var(--accent); color: #fff; border-color: var(--accent); }
+  .pm-close {
+    width: 100%; padding: 8px; border-radius: 10px; border: none;
+    background: #f8fafc; color: #090d16; font-size: 11px; font-weight: 900; cursor: pointer;
+  }
+</style>
+</head>
+<body>
+<!-- MANDATORY LANDSCAPE-ONLY LOCK OVERLAY -->
+<div class="rotate-gate" id="rotateGate">
+  <span class="gate-pill">TAHOE DECK PRO MK-II · LANDSCAPE ONLY</span>
+  <div class="rotate-phone"></div>
+  <h1>Putar HP ke Mode Landscape</h1>
+  <p>Tahoe Deck Pro wajib digunakan dalam posisi miring (Landscape) agar seluruh grip, LT/LB/RT/RB, Rear Paddles, Dual Analog, 8-Way D-Pad, dan ABXY bekerja maksimal.</p>
+  <button class="fs-lock-btn" onclick="tryLockLandscape()" style="display:inline-flex;align-items:center;gap:8px"><svg class="ic" style="width:16px;height:16px" viewBox="0 0 24 24"><path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"/></svg><span>Fullscreen &amp; Kunci Landscape</span></button>
+</div>
+
+<!-- ADVANCED LANDSCAPE PRO HANDHELD CONSOLE DECK -->
+<div class="deck" id="deckShell">
+  <div class="lightbar" id="lightbar"></div>
+  <span class="screw sc-tl"></span><span class="screw sc-tr"></span>
+  <span class="screw sc-bl"></span><span class="screw sc-br"></span>
+
+  <!-- TOP SHOULDER RAIL -->
+  <div class="shoulders">
+    <button class="trig l2r2" onpointerdown="trigDown(this,'l2',true)" onpointerup="trigUp(this,'l2')" onpointercancel="trigUp(this,'l2')"><span class="trig-fill"></span>LT · L2</button>
+    <button class="trig" onpointerdown="trigDown(this,'l1',false)" onpointerup="trigUp(this,'l1')" onpointercancel="trigUp(this,'l1')"><span class="trig-fill"></span>LB · L1</button>
+    <div class="top-center">
+      <button class="mode-pill active" id="mArcade" onclick="setPadMode('arcade')">ARCADE</button>
+      <button class="mode-pill" id="mTvPad" onclick="setPadMode('tvpad')">TV GAMEPAD</button>
+      <button class="mode-pill" id="mSwipe" onclick="setPadMode('swipe')">SWIPE</button>
+    </div>
+    <button class="trig" onpointerdown="trigDown(this,'r1',false)" onpointerup="trigUp(this,'r1')" onpointercancel="trigUp(this,'r1')"><span class="trig-fill"></span>RB · R1</button>
+    <button class="trig l2r2" onpointerdown="trigDown(this,'r2',true)" onpointerup="trigUp(this,'r2')" onpointercancel="trigUp(this,'r2')"><span class="trig-fill"></span>RT · R2</button>
+  </div>
+
+  <!-- 3-COLUMN SCULPTED CONSOLE BODY -->
+  <div class="body-grid">
+    <!-- LEFT GRIP POD: LS HALL-EFFECT STICK + M1 PADDLE + ELITE FACETED D-PAD -->
+    <div class="grip-pod">
+      <div class="grip-row">
+        <div class="stick-wrap">
+          <div class="stick-base" id="leftStick"><div class="stick-halo"></div><div class="stick-knob" id="leftKnob"></div></div>
+          <span class="stick-lbl">LS · HALL 360°</span>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:8px;align-items:flex-end">
+          <button class="paddle" onpointerdown="paddleDown(this,'l3')" onpointerup="paddleUp(this,'l3')">L3</button>
+          <button class="paddle" onpointerdown="paddleDown(this,'back')" onpointerup="paddleUp(this,'back')">M1 · BACK</button>
+        </div>
+      </div>
+      <div class="grip-row" style="justify-content:flex-end">
+        <div class="dpad-dish" id="dpadDish">
+          <button class="dp dp-u" onpointerdown="dpadDown(this,'up')" onpointerup="dpadUp(this,'up')" onpointercancel="dpadUp(this,'up')">▲</button>
+          <button class="dp dp-d" onpointerdown="dpadDown(this,'down')" onpointerup="dpadUp(this,'down')" onpointercancel="dpadUp(this,'down')">▼</button>
+          <button class="dp dp-l" onpointerdown="dpadDown(this,'left')" onpointerup="dpadUp(this,'left')" onpointercancel="dpadUp(this,'left')">◀</button>
+          <button class="dp dp-r" onpointerdown="dpadDown(this,'right')" onpointerup="dpadUp(this,'right')" onpointercancel="dpadUp(this,'right')">▶</button>
+          <div class="dp-hub"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- CENTER PRECISION BRIDGE: LIVE 60 FPS VECTOR OLED + SWITCHES + GUIDE + MECH 3-KEY -->
+    <div class="center-bridge">
+      <div class="oled-frame">
+        <canvas id="oledCanvas" width="320" height="92"></canvas>
+        <button class="oled-tune-btn" id="tuneBtn" onclick="toggleProModal()" style="display:inline-flex;align-items:center;gap:4px"><svg class="ic" style="width:11px;height:11px" viewBox="0 0 24 24"><line x1="4" y1="21" x2="4" y2="14"/><line x1="4" y1="10" x2="4" y2="3"/><line x1="12" y1="21" x2="12" y2="12"/><line x1="12" y1="8" x2="12" y2="3"/><line x1="20" y1="21" x2="20" y2="16"/><line x1="20" y1="12" x2="20" y2="3"/><line x1="1" y1="14" x2="7" y2="14"/><line x1="9" y1="8" x2="15" y2="8"/><line x1="17" y1="16" x2="23" y2="16"/></svg>PRO</button>
+      </div>
+
+      <div class="toggles-row">
+        <button class="tog-badge on" id="sfxBadge" onclick="toggleSfx()"><svg class="ic" viewBox="0 0 24 24"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg><span>SFX</span></button>
+        <button class="tog-badge on" id="hapBadge" onclick="toggleHaptic()"><svg class="ic" viewBox="0 0 24 24"><rect x="7" y="4" width="10" height="16" rx="2"/><path d="M3 8v8"/><path d="M21 8v8"/></svg><span>HAP</span></button>
+        <button class="tog-badge" id="turboBadge" onclick="toggleTurbo()"><svg class="ic" viewBox="0 0 24 24"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg><span>TURBO</span></button>
+        <button class="tog-badge" id="gyroBadge" onclick="toggleGyro()"><svg class="ic" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76"/></svg><span>GYRO</span></button>
+      </div>
+
+      <div class="dots-grid" id="grille"></div>
+
+      <div class="guide-row">
+        <button class="sys-btn" onpointerdown="sysDown(this,'select')" onpointerup="sysUp(this,'select')">VIEW</button>
+        <button class="guide-orb" onpointerdown="guidePress(this)" onpointerup="this.classList.remove('pressed')">T</button>
+        <button class="sys-btn" onpointerdown="sysDown(this,'start')" onpointerup="sysUp(this,'start')">MENU</button>
+      </div>
+
+      <div class="mech-bar">
+        <button class="mkey" onpointerdown="mechDown(this,'left')" onpointerup="mechUp(this,'left')" onpointercancel="mechUp(this,'left')">◀</button>
+        <button class="mkey" onpointerdown="mechDown(this,'right')" onpointerup="mechUp(this,'right')" onpointercancel="mechUp(this,'right')">▶</button>
+        <button class="mkey" onpointerdown="primaryAction(this)" onpointerup="this.classList.remove('pressed')"><span class="orange-dot"></span></button>
+      </div>
+    </div>
+
+    <!-- RIGHT GRIP POD: XBOX JEWEL ABXY + M2 PADDLE + RS HALL-EFFECT STICK -->
+    <div class="grip-pod">
+      <div class="grip-row">
+        <div style="display:flex;flex-direction:column;gap:8px;align-items:flex-start">
+          <button class="paddle" onpointerdown="paddleDown(this,'r3')" onpointerup="paddleUp(this,'r3')">R3</button>
+          <button class="paddle" onpointerdown="paddleDown(this,'boost')" onpointerup="paddleUp(this,'boost')">M2 · NITRO</button>
+        </div>
+        <div class="abxy">
+          <button class="face f-y" onpointerdown="faceDown(this,'y',3)" onpointerup="faceUp(this,'y')" onpointercancel="faceUp(this,'y')">Y</button>
+          <button class="face f-x" onpointerdown="faceDown(this,'x',2)" onpointerup="faceUp(this,'x')" onpointercancel="faceUp(this,'x')">X</button>
+          <button class="face f-b" onpointerdown="faceDown(this,'b',1)" onpointerup="faceUp(this,'b')" onpointercancel="faceUp(this,'b')">B</button>
+          <button class="face f-a" onpointerdown="faceDown(this,'a',0)" onpointerup="faceUp(this,'a')" onpointercancel="faceUp(this,'a')">A</button>
+        </div>
+      </div>
+      <div class="grip-row" style="justify-content:flex-start">
+        <div class="stick-wrap">
+          <div class="stick-base sm" id="rightStick"><div class="stick-halo"></div><div class="stick-knob" id="rightKnob"></div></div>
+          <span class="stick-lbl">RS · CAMERA</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- PRO HARDWARE TUNING OVERLAY -->
+  <div class="pro-modal" id="proModal">
+    <div class="pm-head"><span style="display:inline-flex;align-items:center;gap:6px"><svg class="ic" viewBox="0 0 24 24"><line x1="4" y1="21" x2="4" y2="14"/><line x1="4" y1="10" x2="4" y2="3"/><line x1="12" y1="21" x2="12" y2="12"/><line x1="12" y1="8" x2="12" y2="3"/><line x1="20" y1="21" x2="20" y2="16"/><line x1="20" y1="12" x2="20" y2="3"/></svg>TAHOE DECK PRO · HARDWARE TUNING</span><span id="pingTxt">LAN OK</span></div>
+    <div class="pm-row">
+      <span>FINISH SKIN</span>
+      <div class="pm-btns">
+        <button class="pm-chip on" id="skSilver" onclick="setSkin('silver')">BRAUN SILVER</button>
+        <button class="pm-chip" id="skObs" onclick="setSkin('obsidian')">XBOX OBSIDIAN</button>
+        <button class="pm-chip" id="skCyb" onclick="setSkin('cyber')">CYBER LIME</button>
+      </div>
+    </div>
+    <div class="pm-row">
+      <span>SWITCH SFX</span>
+      <div class="pm-btns">
+        <button class="pm-chip on" id="auXbox" onclick="setAudioProfile('xbox')">XBOX ELITE</button>
+        <button class="pm-chip" id="auLogi" onclick="setAudioProfile('logi')">LOGITECH CLICKY</button>
+        <button class="pm-chip" id="auBlue" onclick="setAudioProfile('blue')">MECH BLUE</button>
+      </div>
+    </div>
+    <div class="pm-row">
+      <span>STICK DEADZONE (<span id="dzVal">18%</span>)</span>
+      <input type="range" min="5" max="35" value="18" oninput="deadzone=this.value/100;document.getElementById('dzVal').textContent=this.value+'%'" style="width:150px;accent-color:#ff4d00" />
+    </div>
+    <button class="pm-close" onclick="toggleProModal()" style="display:inline-flex;align-items:center;justify-content:center;gap:6px"><svg class="ic" viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg>SIMPAN &amp; TUTUP</button>
+  </div>
+</div>
+
+<script>
+// ========== STRICT LANDSCAPE-ONLY GUARD ==========
+function checkOrientation() {
+  const isPortrait = window.innerHeight > window.innerWidth;
+  document.getElementById('rotateGate').classList.toggle('show', isPortrait);
+  document.getElementById('deckShell').style.display = isPortrait ? 'none' : 'flex';
+}
+window.addEventListener('resize', checkOrientation);
+window.addEventListener('orientationchange', checkOrientation);
+checkOrientation();
+
+async function tryLockLandscape() {
+  try {
+    if (document.documentElement.requestFullscreen) await document.documentElement.requestFullscreen();
+    if (screen.orientation && screen.orientation.lock) await screen.orientation.lock('landscape');
+  } catch (_) {}
+  checkOrientation();
+}
+
+document.getElementById('grille').innerHTML = '<i></i>'.repeat(40);
+const player = 'PRO-' + Math.floor(100 + Math.random() * 899);
+
+let padMode = 'arcade', tvGame = 'hub', activeNative = '';
+let sfxOn = true, hapOn = true, turboOn = false, gyroOn = false;
+let audioProfile = 'xbox'; // 'xbox' | 'logi' | 'blue'
+let deadzone = 0.18;
+let lsVec = { x: 0, y: 0 }, rsVec = { x: 0, y: 0 };
+let ltVal = 0, rtVal = 0, lastEvent = 'READY', pulseEnergy = 0, pingMs = 4;
+
+// ========== 3-PROFILE CONSOLE SWITCH AUDIO ENGINE (audio-design skill: +/-6% pitch variation) ==========
+let actx = null;
+function ac() {
+  if (!actx) { const C = window.AudioContext || window.webkitAudioContext; if (C) actx = new C(); }
+  if (actx && actx.state === 'suspended') actx.resume();
+  return actx;
+}
+function rndP(b = 1) { return b * (0.94 + Math.random() * 0.12); }
+function noiseSnap(dur, freq, q, vol) {
+  const c = ac(); if (!c) return;
+  const len = Math.max(1, Math.floor(c.sampleRate * dur));
+  const buf = c.createBuffer(1, len, c.sampleRate), d = buf.getChannelData(0);
+  for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.exp(-i / (len * 0.28));
+  const src = c.createBufferSource(); src.buffer = buf;
+  const flt = c.createBiquadFilter(); flt.type = 'bandpass'; flt.frequency.value = freq; flt.Q.value = q;
+  const g = c.createGain(); g.gain.value = vol;
+  src.connect(flt); flt.connect(g); g.connect(c.destination); src.start();
+}
+function tone(f1, f2, dur, type, vol) {
+  const c = ac(); if (!c) return;
+  const o = c.createOscillator(), g = c.createGain();
+  o.type = type; o.frequency.setValueAtTime(f1, c.currentTime);
+  if (f2) o.frequency.exponentialRampToValueAtTime(f2, c.currentTime + dur);
+  g.gain.setValueAtTime(vol, c.currentTime); g.gain.exponentialRampToValueAtTime(0.001, c.currentTime + dur);
+  o.connect(g); g.connect(c.destination); o.start(); o.stop(c.currentTime + dur);
+}
+const SFX = {
+  click: (p = 1) => {
+    if (!sfxOn) return;
+    const k = rndP(p);
+    if (audioProfile === 'logi') { noiseSnap(0.014, 3200 * k, 2.8, 0.28); tone(260 * k, 110, 0.02, 'triangle', 0.14); }
+    else if (audioProfile === 'blue') { noiseSnap(0.016, 4200 * k, 3.6, 0.3); tone(540 * k, 220, 0.018, 'square', 0.08); }
+    else { noiseSnap(0.016, 2200 * k, 1.9, 0.24); tone(195 * k, 82, 0.026, 'triangle', 0.16); }
+  },
+  bumper: () => { if (!sfxOn) return; const k = rndP(1); noiseSnap(0.02, 1650 * k, 1.8, 0.26); tone(155 * k, 68, 0.032, 'triangle', 0.16); },
+  trigger: () => { if (!sfxOn) return; const k = rndP(1); noiseSnap(0.026, 1150 * k, 1.2, 0.18); tone(135 * k, 310 * k, 0.048, 'sawtooth', 0.08); },
+  stick: () => { if (!sfxOn) return; tone(140 * rndP(1), 62, 0.026, 'sine', 0.15); },
+  guide: () => { if (!sfxOn) return; [330, 495, 660, 990].forEach((f, i) => setTimeout(() => tone(f, f * 1.01, 0.24, 'sine', 0.1), i * 38)); },
+  mech: () => { if (!sfxOn) return; const k = rndP(1); noiseSnap(0.018, 3150 * k, 3.0, 0.28); tone(310 * k, 120, 0.026, 'square', 0.09); }
+};
+
+function vib(ms = 14) { if (hapOn && navigator.vibrate) try { navigator.vibrate(ms); } catch (_) {} }
+function markEvent(txt) { lastEvent = txt; pulseEnergy = 1; }
+
+function send(payload) {
+  payload.player = player;
+  const t0 = performance.now();
+  fetch('/api/input', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) })
+    .then(() => { pingMs = Math.max(1, Math.round(performance.now() - t0)); })
+    .catch(() => {});
+}
+
+// ========== PRO TUNING & THEME SKINS ==========
+function toggleProModal() {
+  SFX.mech();
+  const m = document.getElementById('proModal');
+  m.classList.toggle('open');
+  document.getElementById('tuneBtn').classList.toggle('active', m.classList.contains('open'));
+  document.getElementById('pingTxt').textContent = 'LAN ' + pingMs + 'ms';
+}
+function setSkin(s) {
+  SFX.click(1.1);
+  document.body.classList.remove('theme-obsidian', 'theme-cyber');
+  if (s === 'obsidian') document.body.classList.add('theme-obsidian');
+  else if (s === 'cyber') document.body.classList.add('theme-cyber');
+  ['skSilver','skObs','skCyb'].forEach(id => document.getElementById(id).classList.remove('on'));
+  document.getElementById(s === 'obsidian' ? 'skObs' : s === 'cyber' ? 'skCyb' : 'skSilver').classList.add('on');
+}
+function setAudioProfile(p) {
+  audioProfile = p; SFX.click(1.15);
+  ['auXbox','auLogi','auBlue'].forEach(id => document.getElementById(id).classList.remove('on'));
+  document.getElementById(p === 'logi' ? 'auLogi' : p === 'blue' ? 'auBlue' : 'auXbox').classList.add('on');
+}
+const IC_VOL_ON = '<svg class="ic" viewBox="0 0 24 24"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg><span>SFX</span>';
+const IC_VOL_OFF = '<svg class="ic" viewBox="0 0 24 24"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><line x1="23" y1="9" x2="17" y2="15"/><line x1="17" y1="9" x2="23" y2="15"/></svg><span>MUTE</span>';
+const IC_HAP = '<svg class="ic" viewBox="0 0 24 24"><rect x="7" y="4" width="10" height="16" rx="2"/><path d="M3 8v8"/><path d="M21 8v8"/></svg>';
+function toggleSfx() { sfxOn = !sfxOn; const el = document.getElementById('sfxBadge'); el.classList.toggle('on', sfxOn); el.innerHTML = sfxOn ? IC_VOL_ON : IC_VOL_OFF; if (sfxOn) SFX.click(1.2); }
+function toggleHaptic() { hapOn = !hapOn; const el = document.getElementById('hapBadge'); el.classList.toggle('on', hapOn); el.innerHTML = IC_HAP + (hapOn ? '<span>HAP</span>' : '<span>OFF</span>'); if (hapOn) vib(22); }
+function toggleTurbo() { turboOn = !turboOn; SFX.mech(); const el = document.getElementById('turboBadge'); el.classList.toggle('on', turboOn); markEvent(turboOn ? 'TURBO ON' : 'TURBO OFF'); }
+function toggleGyro() {
+  gyroOn = !gyroOn; SFX.click(1.1);
+  document.getElementById('gyroBadge').classList.toggle('on', gyroOn);
+  markEvent(gyroOn ? 'GYRO ON' : 'GYRO OFF');
+  if (gyroOn && typeof DeviceMotionEvent !== 'undefined' && DeviceMotionEvent.requestPermission) DeviceMotionEvent.requestPermission().catch(() => {});
+}
+
+function setPadMode(m) {
+  padMode = m; SFX.mech(); vib(16);
+  ['arcade','tvpad','swipe'].forEach(k => {
+    const id = k === 'arcade' ? 'mArcade' : k === 'tvpad' ? 'mTvPad' : 'mSwipe';
+    document.getElementById(id).classList.toggle('active', k === m);
+  });
+  const lb = document.getElementById('lightbar');
+  lb.style.background = m === 'tvpad' ? '#22c55e' : m === 'swipe' ? '#38bdf8' : 'var(--accent)';
+  markEvent('MODE ' + m.toUpperCase());
+}
+
+// ========== MULTI-TOUCH BUTTON HANDLERS + TURBO ENGINE ==========
+const turboTimers = {};
+function stopTurbo(btn) { if (turboTimers[btn]) { clearInterval(turboTimers[btn]); delete turboTimers[btn]; } }
+
+function trigDown(el, key, isTrig) {
+  el.classList.add('pressed'); isTrig ? SFX.trigger() : SFX.bumper(); vib(isTrig ? 18 : 12);
+  if (key === 'l2') ltVal = 1; if (key === 'r2') rtVal = 1;
+  markEvent(key.toUpperCase() + ' ▼');
+  if (padMode === 'arcade' && tvGame === 'drift') {
+    if (key === 'r2' || key === 'r1') send({ type: 'drift_boost' });
+    else if (key === 'l2' || key === 'l1') send({ type: 'drift_brake', on: true });
+    return;
+  }
+  send({ type: 'pad_key', key, action: 'down' });
+}
+function trigUp(el, key) {
+  el.classList.remove('pressed');
+  if (key === 'l2') ltVal = 0; if (key === 'r2') rtVal = 0;
+  if (padMode === 'arcade' && tvGame === 'drift' && (key === 'l2' || key === 'l1')) { send({ type: 'drift_brake', on: false }); return; }
+  send({ type: 'pad_key', key, action: 'up' });
+}
+
+function paddleDown(el, key) {
+  el.classList.add('pressed'); SFX.bumper(); vib(15); markEvent('PADDLE ' + key.toUpperCase());
+  if (key === 'boost') {
+    if (padMode === 'arcade' && tvGame === 'drift') send({ type: 'drift_boost' });
+    else if (padMode === 'arcade') send({ type: 'claw_grab' });
+    else send({ type: 'pad_key', key: 'r2', action: 'down' });
+  } else if (key === 'back') {
+    if (padMode === 'arcade') send({ type: 'pad_key', key: 'back', action: 'tap' });
+    else send({ type: 'pad_action', action: 'back' });
+  } else {
+    send({ type: 'pad_key', key, action: 'tap' });
+  }
+}
+function paddleUp(el, key) {
+  el.classList.remove('pressed');
+  if (key === 'boost' && padMode === 'tvpad') send({ type: 'pad_key', key: 'r2', action: 'up' });
+}
+
+function sysDown(el, key) { el.classList.add('pressed'); SFX.click(0.9); vib(12); markEvent(key.toUpperCase()); send({ type: 'pad_key', key, action: 'down' }); }
+function sysUp(el, key) { el.classList.remove('pressed'); send({ type: 'pad_key', key, action: 'up' }); }
+function guidePress(el) {
+  el.classList.add('pressed'); SFX.guide(); vib(28); markEvent('GUIDE HOME');
+  if (padMode === 'arcade') send({ type: 'select_game', game: 'hub' });
+  else send({ type: 'pad_action', action: 'home' });
+}
+
+function fireFace(btn, idx) {
+  if (padMode === 'arcade') {
+    if (tvGame === 'reflex') send({ type: 'reflex_press', idx });
+    else if (tvGame === 'dance') send({ type: 'dance_move', idx });
+    else if (tvGame === 'drift') { if (btn === 'a' || btn === 'x') send({ type: 'drift_boost' }); else if (btn === 'b') send({ type: 'drift_brake', on: true }); }
+    else if (tvGame === 'hub') send({ type: 'pad_key', key: btn, action: 'down' });
+    else if (btn === 'a') send({ type: 'claw_grab' });
+    else if (btn === 'b') send({ type: 'pad_key', key: 'back', action: 'tap' });
+  } else if (padMode === 'swipe') send({ type: 'pad_swipe', dir: 'tap' });
+  else send({ type: 'pad_key', key: btn, action: 'down' });
+}
+function faceDown(el, btn, idx) {
+  el.classList.add('pressed'); SFX.click(1 + idx * 0.08); vib(14); markEvent('BTN ' + btn.toUpperCase());
+  fireFace(btn, idx);
+  if (turboOn) {
+    stopTurbo(btn);
+    turboTimers[btn] = setInterval(() => { SFX.click(1.15); fireFace(btn, idx); markEvent('TURBO ' + btn.toUpperCase()); }, 95);
+  }
+}
+function faceUp(el, btn) {
+  el.classList.remove('pressed'); stopTurbo(btn);
+  if (padMode === 'arcade' && tvGame === 'drift' && btn === 'b') send({ type: 'drift_brake', on: false });
+  if (padMode === 'tvpad') send({ type: 'pad_key', key: btn, action: 'up' });
+}
+
+const dpadDish = document.getElementById('dpadDish');
+function dpadDown(el, dir) {
+  el.classList.add('pressed'); dpadDish.classList.add('tilt-' + dir);
+  SFX.click(0.86); vib(12); markEvent('DPAD ' + dir.toUpperCase());
+  if (padMode === 'swipe') { send({ type: 'pad_swipe', dir }); return; }
+  if (padMode === 'arcade' && (tvGame === 'claw' || tvGame === 'drift')) {
+    if (dir === 'left') send({ type: 'claw_move', dx: -1 });
+    else if (dir === 'right') send({ type: 'claw_move', dx: 1 });
+    else if (dir === 'up' && tvGame === 'drift') send({ type: 'drift_boost' });
+    else if (dir === 'down' && tvGame === 'claw') send({ type: 'claw_grab' });
+    return;
+  }
+  send({ type: 'pad_key', key: dir, action: 'down' });
+}
+function dpadUp(el, dir) {
+  el.classList.remove('pressed'); dpadDish.classList.remove('tilt-' + dir);
+  if (padMode === 'arcade' && tvGame === 'drift') send({ type: 'claw_move', dx: 0 });
+  if (padMode === 'tvpad') send({ type: 'pad_key', key: dir, action: 'up' });
+}
+
+function mechDown(el, dir) {
+  el.classList.add('pressed'); SFX.mech(); vib(15); markEvent('MECH ' + dir.toUpperCase());
+  if (padMode === 'arcade') send({ type: 'claw_move', dx: dir === 'left' ? -1 : 1 });
+  else if (padMode === 'swipe') send({ type: 'pad_swipe', dir });
+  else send({ type: 'pad_key', key: dir, action: 'down' });
+}
+function mechUp(el, dir) {
+  el.classList.remove('pressed');
+  if (padMode === 'arcade' && tvGame === 'drift') send({ type: 'claw_move', dx: 0 });
+  if (padMode === 'tvpad') send({ type: 'pad_key', key: dir, action: 'up' });
+}
+
+function primaryAction(el) {
+  el.classList.add('pressed'); SFX.mech(); vib(24); markEvent('ACTION ●');
+  if (padMode === 'arcade') {
+    if (tvGame === 'dance') send({ type: 'dance_move' });
+    else if (tvGame === 'drift') send({ type: 'drift_boost' });
+    else send({ type: 'claw_grab' });
+  } else if (padMode === 'swipe') send({ type: 'pad_swipe', dir: 'tap' });
+  else send({ type: 'pad_key', key: 'ok', action: 'tap' });
+}
+
+// ========== HALL-EFFECT DUAL ANALOG STICKS (RADIAL DEADZONE + RESPONSE CURVE) ==========
+function applyDeadzone(nx, ny, dead = deadzone, curve = 1.35) {
+  const mag = Math.hypot(nx, ny);
+  if (mag <= dead) return { x: 0, y: 0, mag: 0 };
+  const scaled = Math.min((mag - dead) / (1 - dead), 1);
+  const curved = Math.pow(scaled, curve);
+  return { x: (nx / mag) * curved, y: (ny / mag) * curved, mag: curved };
+}
+
+function setupStick(baseId, knobId, isLeft) {
+  const base = document.getElementById(baseId), knob = document.getElementById(knobId);
+  let pid = null, activeDir = '', lastSwipe = 0, lastTap = 0;
+
+  function move(cx, cy) {
+    const r = base.getBoundingClientRect();
+    const mx = r.left + r.width / 2, my = r.top + r.height / 2, maxR = r.width * 0.34;
+    let dx = cx - mx, dy = cy - my;
+    const dist = Math.hypot(dx, dy);
+    if (dist > maxR) { dx = (dx / dist) * maxR; dy = (dy / dist) * maxR; }
+    knob.style.transform = `translate(${dx}px, ${dy}px)`;
+    const f = applyDeadzone(dx / maxR, dy / maxR);
+    if (isLeft) lsVec = { x: f.x, y: f.y }; else rsVec = { x: f.x, y: f.y };
+
+    if (!isLeft) {
+      if (padMode === 'tvpad') {
+        const dir = f.mag > 0.4 ? (f.x > 0 ? 'r1' : 'l1') : '';
+        if (dir !== activeDir) {
+          if (activeDir) send({ type: 'pad_key', key: activeDir, action: 'up' });
+          if (dir) { SFX.stick(); vib(8); send({ type: 'pad_key', key: dir, action: 'down' }); }
+          activeDir = dir;
+        }
+      }
+      return;
+    }
+
+    if (padMode === 'arcade') {
+      send({ type: 'claw_move', dx: f.x });
+    } else if (padMode === 'swipe') {
+      const now = Date.now();
+      if (f.mag > 0.45 && now - lastSwipe > 230) {
+        lastSwipe = now; SFX.stick(); vib(14);
+        const dir = Math.abs(f.x) > Math.abs(f.y) ? (f.x > 0 ? 'right' : 'left') : (f.y > 0 ? 'down' : 'up');
+        markEvent('SWIPE ' + dir.toUpperCase());
+        send({ type: 'pad_swipe', dir });
+      }
+    } else {
+      let dir = '';
+      if (f.mag > 0.32) dir = Math.abs(f.x) > Math.abs(f.y) ? (f.x > 0 ? 'right' : 'left') : (f.y > 0 ? 'down' : 'up');
+      if (dir !== activeDir) {
+        if (activeDir) send({ type: 'pad_key', key: activeDir, action: 'up' });
+        if (dir) { SFX.stick(); vib(10); send({ type: 'pad_key', key: dir, action: 'down' }); }
+        activeDir = dir;
+      }
+    }
+  }
+
+  base.addEventListener('pointerdown', (e) => {
+    pid = e.pointerId; base.setPointerCapture(pid); base.classList.add('active');
+    const now = Date.now();
+    if (now - lastTap < 270) {
+      const k = isLeft ? 'l3' : 'r3'; SFX.bumper(); vib(20); markEvent(k.toUpperCase() + ' CLICK');
+      send({ type: 'pad_key', key: k, action: 'tap' });
+    }
+    lastTap = now; move(e.clientX, e.clientY);
+  });
+  base.addEventListener('pointermove', (e) => { if (e.pointerId === pid) move(e.clientX, e.clientY); });
+  function reset() {
+    if (pid === null) return;
+    pid = null; knob.style.transform = 'translate(0,0)'; base.classList.remove('active');
+    if (isLeft) { lsVec = { x: 0, y: 0 }; if (padMode === 'arcade' && tvGame === 'drift') send({ type: 'claw_move', dx: 0 }); }
+    else rsVec = { x: 0, y: 0 };
+    if (activeDir) { send({ type: 'pad_key', key: activeDir, action: 'up' }); activeDir = ''; }
+  }
+  base.addEventListener('pointerup', reset);
+  base.addEventListener('pointercancel', reset);
+}
+setupStick('leftStick', 'leftKnob', true);
+setupStick('rightStick', 'rightKnob', false);
+
+// ========== GYRO STEERING & DANCE MOTION SENSOR ==========
+let lastShake = 0, lastGyro = 0;
+window.addEventListener('devicemotion', (e) => {
+  if (!gyroOn) return;
+  const a = e.accelerationIncludingGravity; if (!a) return;
+  const now = Date.now();
+  if (tvGame === 'dance' && Math.hypot(a.x || 0, a.y || 0, a.z || 0) > 19 && now - lastShake > 380) {
+    lastShake = now; SFX.click(1.3); vib(18); markEvent('MOTION BEAT'); send({ type: 'dance_move' });
+  } else if (tvGame === 'drift' && now - lastGyro > 70) {
+    lastGyro = now;
+    const tilt = Math.max(-1, Math.min(1, (a.y || 0) / 5.5));
+    if (Math.abs(tilt) > 0.14) { lsVec.x = tilt; send({ type: 'claw_move', dx: tilt }); }
+  }
+});
+
+// ========== LIVE 60 FPS CANVAS TELEMETRY OLED (DUAL RADAR + TRIGGER BARS + WAVEFORM) ==========
+const oC = document.getElementById('oledCanvas'), oCtx = oC.getContext('2d');
+let oT = 0;
+function drawOled() {
+  oT += 0.08; pulseEnergy = Math.max(0, pulseEnergy - 0.06);
+  const w = oC.width, h = oC.height;
+  oCtx.fillStyle = '#05070b'; oCtx.fillRect(0, 0, w, h);
+
+  // Subtle scanlines
+  oCtx.fillStyle = 'rgba(255,255,255,0.03)';
+  for (let y = 0; y < h; y += 4) oCtx.fillRect(0, y, w, 1);
+
+  // Top telemetry strip
+  oCtx.fillStyle = '#22c55e'; oCtx.beginPath(); oCtx.arc(12, 13, 3.5, 0, Math.PI * 2); oCtx.fill();
+  oCtx.fillStyle = '#94a3b8'; oCtx.font = 'bold 9.5px ui-monospace, Menlo, monospace';
+  oCtx.fillText(`TAHOE MK-II · ${pingMs}ms · ${(activeNative || tvGame).toUpperCase().slice(0, 12)}`, 21, 16);
+
+  // Left Stick Vector Radar
+  function radar(cx, cy, vec, lbl) {
+    oCtx.strokeStyle = '#263145'; oCtx.lineWidth = 1.5;
+    oCtx.beginPath(); oCtx.arc(cx, cy, 22, 0, Math.PI * 2); oCtx.stroke();
+    oCtx.strokeStyle = 'rgba(168,255,26,0.28)';
+    oCtx.beginPath(); oCtx.arc(cx, cy, 22 * deadzone, 0, Math.PI * 2); oCtx.stroke();
+    const px = cx + vec.x * 19, py = cy + vec.y * 19;
+    oCtx.strokeStyle = '#ff4d00'; oCtx.beginPath(); oCtx.moveTo(cx, cy); oCtx.lineTo(px, py); oCtx.stroke();
+    oCtx.fillStyle = '#a8ff1a'; oCtx.beginPath(); oCtx.arc(px, py, 3.8, 0, Math.PI * 2); oCtx.fill();
+    oCtx.fillStyle = '#64748b'; oCtx.font = 'bold 8px ui-monospace, monospace'; oCtx.fillText(lbl, cx - 5, cy + 31);
+  }
+  radar(34, 52, lsVec, 'LS');
+  radar(88, 52, rsVec, 'RS');
+
+  // Center Waveform + Active Event Readout
+  oCtx.fillStyle = '#f8fafc'; oCtx.font = 'bold 12px ui-monospace, Menlo, monospace';
+  oCtx.fillText(lastEvent.slice(0, 15), 124, 42);
+
+  // Live Haptic / Input Oscilloscope
+  oCtx.strokeStyle = pulseEnergy > 0.1 ? '#a8ff1a' : '#38bdf8'; oCtx.lineWidth = 1.6;
+  oCtx.beginPath();
+  for (let i = 0; i < 42; i++) {
+    const x = 124 + i * 3.2;
+    const amp = 2 + pulseEnergy * 11 + Math.hypot(lsVec.x, lsVec.y) * 5;
+    const y = 66 + Math.sin(oT * 3 + i * 0.55) * amp * Math.sin((i / 41) * Math.PI);
+    i === 0 ? oCtx.moveTo(x, y) : oCtx.lineTo(x, y);
+  }
+  oCtx.stroke();
+
+  // Right LT / RT Analog Pressure Bars
+  oCtx.fillStyle = '#1e293b'; oCtx.fillRect(272, 34, 10, 44); oCtx.fillRect(292, 34, 10, 44);
+  oCtx.fillStyle = '#ff4d00';
+  oCtx.fillRect(272, 78 - ltVal * 44, 10, ltVal * 44);
+  oCtx.fillRect(292, 78 - rtVal * 44, 10, rtVal * 44);
+  oCtx.fillStyle = '#64748b'; oCtx.font = 'bold 8px ui-monospace, monospace';
+  oCtx.fillText('LT', 272, 87); oCtx.fillText('RT', 292, 87);
+
+  requestAnimationFrame(drawOled);
+}
+drawOled();
+
+// ========== LIVE TV STATE SYNC ==========
+function connectSse() {
+  send({ type: 'join' });
+  const es = new EventSource('/events');
+  es.addEventListener('state', (e) => {
+    try {
+      const s = JSON.parse(e.data);
+      tvGame = s.game || 'hub';
+      activeNative = s.activeNativeApp || '';
+      if (tvGame === 'native') {
+        if (padMode === 'arcade') setPadMode('tvpad');
+        markEvent('TV: ' + (activeNative || 'GAME').slice(0, 10));
+      } else {
+        markEvent(tvGame.toUpperCase());
+      }
+    } catch (_) {}
+  });
+  es.onerror = () => { es.close(); setTimeout(connectSse, 2000); };
+}
+connectSse();
+</script>
+</body>
+</html>
