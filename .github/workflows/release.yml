@@ -44,6 +44,7 @@ jobs:
             - **Tahoe TV Companion:** https://github.com/fk0u/tahoe-tv
 
   deploy-web-client:
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     environment:
       name: github-pages
