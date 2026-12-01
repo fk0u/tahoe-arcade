@@ -40,7 +40,7 @@ import tech.kousozo.tahoetv.core.ArcadeServer;
  * The Phone Companion Controller (/c -> Tahoe Deck Pro MK-II) remains HTML so any phone
  * on the same Wi-Fi connects instantly via browser and drives this native UI & games at <3ms latency.
  */
-public class ArcadeActivity extends Activity {
+public class ArcadeActivity extends Activity implements PartyView.Host {
     private static class GameEntry {
         String id, pkg, name, category, controlMode, tagline, iconKind;
         boolean instant, installed;
@@ -52,12 +52,13 @@ public class ArcadeActivity extends Activity {
     private final Handler main = new Handler(Looper.getMainLooper());
 
     private String activeTab = "all"; // all | native | instant
-    private String mode = "hub"; // hub | drift | claw | dance | reflex
+    private String mode = "hub"; // hub | party | drift | claw | dance | reflex
     private boolean drawerOpen = false;
     private int focusRow = 1; // 0=tabs, 1=ribbon, 2=cta
     private int tabIdx = 0, tileIdx = 0, ctaIdx = 0, drawerIdx = 0;
 
     private FrameLayout root, hubLayer, gameLayer, drawerOverlay;
+    private PartyView party;
     private View heroBg;
     private HorizontalScrollView ribbonScroll;
     private LinearLayout ribbonRow;
@@ -77,6 +78,8 @@ public class ArcadeActivity extends Activity {
         super.onCreate(savedInstanceState);
         dp1 = Math.max(1, Math.round(getResources().getDisplayMetrics().density));
         ArcadeBridge.attach(this);
+        String partyServer = getIntent() == null ? null : getIntent().getStringExtra("party_server");
+        if (partyServer != null && partyServer.matches("https?://[A-Za-z0-9.:-]+")) ArcadeRoom.BASE = partyServer;
         ArcadeServer.ensureRunning(ArcadeServer.DEFAULT_PORT);
         try { uiTones = new ToneGenerator(AudioManager.STREAM_MUSIC, 45); } catch (Exception ignored) {}
 
@@ -91,6 +94,9 @@ public class ArcadeActivity extends Activity {
 
     private void buildCatalog() {
         allGames.clear();
+        allGames.add(makeInstant("party", "Party Room", "Multiplayer 2-8 HP", "HP mana saja, kode room", "reflex",
+                0xFF38BDF8, 0xFF0C4A6E, 0xFF070912,
+                "Main bareng sampai 8 orang: scan QR atau ketik kode room di HP, beda jaringan pun bisa. Kuis Nusantara, Reaksi Kilat, Sumo Dorong, Balap Ketuk."));
         allGames.add(makeInstant("drift", "Tahoe Drift Turbo", "Original 60 FPS", "LS Analog + RT/A Nitro", "race",
                 0xFFFF4D00, 0xFF7C2D12, 0xFF070912,
                 "Game balap arcade orisinil Tahoe 60 FPS native Android! Salip mobil dengan near-miss combo, nitro boost, dan trauma screen shake."));
@@ -220,7 +226,7 @@ public class ArcadeActivity extends Activity {
         LinearLayout ctaRow = new LinearLayout(this);
         ctaRow.setOrientation(LinearLayout.HORIZONTAL);
         ctaRow.setPadding(0, dp(18), 0, 0);
-        String[] ctas = {"MAIN SEKARANG", "STIK HP (QR)", "PLAY GAMES"};
+        String[] ctas = {"MAIN SEKARANG", "PARTY ROOM", "STIK HP (QR)"};
         for (int i = 0; i < ctas.length; i++) {
             final int idx = i;
             TextView b = makeText(ctas[i], 13, 0xFFFFFFFF, true);
@@ -309,7 +315,7 @@ public class ArcadeActivity extends Activity {
         panel.addView(drSub);
 
         ImageView qrImg = new ImageView(this);
-        qrImg.setImageBitmap(buildQrBitmap(ArcadeServer.controllerUrl(), 240));
+        qrImg.setImageBitmap(PartyView.makeQr(ArcadeServer.controllerUrl(), 300));
         qrImg.setBackground(pillBg(0xFFFFFFFF, 0xFFFFFFFF, dp(14)));
         qrImg.setPadding(dp(10), dp(10), dp(10), dp(10));
         LinearLayout.LayoutParams qrLp = new LinearLayout.LayoutParams(dp(170), dp(170));
@@ -441,7 +447,7 @@ public class ArcadeActivity extends Activity {
             heroTitle.setText(g.name);
             heroDesc.setText(g.tagline);
             ctaViews.get(0).setText(g.instant ? "MAIN SEKARANG" : (g.installed ? "MAIN NATIVE 60 FPS" : "INSTALL PLAY STORE"));
-            previewView.setPreview(g.id, g.name, g.accent);
+            previewView.setPreview("party".equals(g.id) ? "reflex" : g.id, g.name, g.accent);
         }
 
         // CTA Pill Buttons
@@ -477,8 +483,8 @@ public class ArcadeActivity extends Activity {
 
     private void triggerCta(int idx) {
         if (idx == 0) triggerPlay();
-        else if (idx == 1) openDrawer();
-        else openPlayGames();
+        else if (idx == 1) openParty();
+        else openDrawer();
     }
 
     private void openPlayGames() {
@@ -491,7 +497,9 @@ public class ArcadeActivity extends Activity {
         if (filtered.isEmpty()) return;
         GameEntry g = filtered.get(tileIdx);
         okSound();
-        if (g.instant) {
+        if ("party".equals(g.id)) {
+            openParty();
+        } else if (g.instant) {
             enterGame(g.id);
         } else {
             Toast.makeText(this, g.installed ? ("Membuka " + g.name + " — pakai stik HP!") : ("Membuka Play Store untuk " + g.name), Toast.LENGTH_SHORT).show();
@@ -520,6 +528,31 @@ public class ArcadeActivity extends Activity {
         renderHub();
     }
 
+    /** Party mode: a room code on the Tahoe server that phones on any network can join. */
+    private void openParty() {
+        okSound();
+        mode = "party";
+        previewView.stopLoop();
+        hubLayer.setVisibility(View.GONE);
+        drawerOverlay.setVisibility(View.GONE);
+        drawerOpen = false;
+        if (party == null) {
+            party = new PartyView(this, this);
+            root.addView(party, new FrameLayout.LayoutParams(-1, -1));
+        }
+        party.setVisibility(View.VISIBLE);
+        ArcadeServer.setGameState("party", "");
+    }
+
+    @Override
+    public void leaveParty() {
+        if (party != null) { party.release(); root.removeView(party); party = null; }
+        mode = "hub";
+        hubLayer.setVisibility(View.VISIBLE);
+        ArcadeServer.setGameState("hub", "");
+        renderHub();
+    }
+
     private void openDrawer() {
         drawerOpen = true; drawerIdx = 0; okSound();
         drawerOverlay.setVisibility(View.VISIBLE);
@@ -542,6 +575,15 @@ public class ArcadeActivity extends Activity {
         }
         if (event.getAction() != KeyEvent.ACTION_DOWN) return super.dispatchKeyEvent(event);
         int kc = event.getKeyCode();
+        if ("party".equals(mode) && party != null) {
+            String k = kc == KeyEvent.KEYCODE_BACK || kc == KeyEvent.KEYCODE_ESCAPE || kc == KeyEvent.KEYCODE_BUTTON_B ? "BACK"
+                    : kc == KeyEvent.KEYCODE_DPAD_LEFT ? "LEFT" : kc == KeyEvent.KEYCODE_DPAD_RIGHT ? "RIGHT"
+                    : kc == KeyEvent.KEYCODE_DPAD_UP ? "UP" : kc == KeyEvent.KEYCODE_DPAD_DOWN ? "DOWN"
+                    : kc == KeyEvent.KEYCODE_DPAD_CENTER || kc == KeyEvent.KEYCODE_ENTER || kc == KeyEvent.KEYCODE_BUTTON_A ? "OK" : null;
+            if (k == null) return super.dispatchKeyEvent(event);
+            if (!party.onKey(k)) leaveParty();
+            return true;
+        }
         if (kc == KeyEvent.KEYCODE_BACK || kc == KeyEvent.KEYCODE_ESCAPE || kc == KeyEvent.KEYCODE_BUTTON_B) {
             if (!"hub".equals(mode)) { returnToHub(); return true; }
             if (drawerOpen) { closeDrawer(); return true; }
@@ -619,6 +661,7 @@ public class ArcadeActivity extends Activity {
 
     private void onPhoneEvent(JSONObject m) {
         refreshPlayersStatus();
+        if ("party".equals(mode)) return; // party phones talk through the room, not the LAN controller
         String type = m.optString("type");
         if ("select_game".equals(type)) {
             String g = m.optString("game");
@@ -693,36 +736,6 @@ public class ArcadeActivity extends Activity {
         return Color.rgb((int) (Color.red(c) * f), (int) (Color.green(c) * f), (int) (Color.blue(c) * f));
     }
 
-    /** Native deterministic QR Bitmap generator (zero third-party deps). */
-    private static Bitmap buildQrBitmap(String text, int size) {
-        Bitmap bm = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888);
-        Canvas c = new Canvas(bm);
-        c.drawColor(Color.WHITE);
-        int N = 25;
-        int[][] m = new int[N][N];
-        int[][] corners = {{0, 0}, {N - 7, 0}, {0, N - 7}};
-        for (int[] co : corners) {
-            for (int y = 0; y < 7; y++) for (int x = 0; x < 7; x++) {
-                boolean b = x == 0 || x == 6 || y == 0 || y == 6 || (x >= 2 && x <= 4 && y >= 2 && y <= 4);
-                m[co[1] + y][co[0] + x] = b ? 1 : -1;
-            }
-        }
-        int h = (int) 2166136261L;
-        for (int i = 0; i < text.length(); i++) { h ^= text.charAt(i); h *= 16777619; }
-        for (int y = 0; y < N; y++) for (int x = 0; x < N; x++) {
-            if (m[y][x] != 0) continue;
-            h ^= (x * 31 + y * 17 + text.charAt((x + y) % Math.max(1, text.length())));
-            h *= 16777619;
-            m[y][x] = ((h >>> 24) & 1) == 1 ? 1 : -1;
-        }
-        Paint pt = new Paint(); pt.setColor(0xFF0A0C12);
-        int cell = (size - 16) / N, off = (size - cell * N) / 2;
-        for (int y = 0; y < N; y++) for (int x = 0; x < N; x++) {
-            if (m[y][x] == 1) c.drawRect(off + x * cell, off + y * cell, off + (x + 1) * cell, off + (y + 1) * cell, pt);
-        }
-        return bm;
-    }
-
     /** Crisp custom vector Canvas icons (ZERO emojis anywhere in Native TV UI). */
     private static class VectorIconView extends View {
         private final String kind;
@@ -787,6 +800,7 @@ public class ArcadeActivity extends Activity {
         ArcadeServer.setOnArcadeInput(null);
         if (previewView != null) previewView.release();
         if (fullGameView != null) fullGameView.release();
+        if (party != null) party.release();
         if (uiTones != null) { try { uiTones.release(); } catch (Exception ignored) {} uiTones = null; }
         super.onDestroy();
     }
