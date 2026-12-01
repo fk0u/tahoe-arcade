@@ -246,11 +246,23 @@ func _material(b: Array, s: String) -> float:
 		v += x if q[0] == s else -x
 	return v
 
+## The search is spread over several bot ticks (2 candidate moves each, about 30 ms on a TV CPU), so no single frame stalls the TV.
+var _cand = []
+var _best = null
+var _best_v = -1e9
+var _cand_ply = -1
+
 func bot_think(p) -> Array:
-	if players.get(side) != p or turn_t < 1.0: return []
+	if players.get(side) != p or turn_t < 0.6: return []
+	if _cand_ply != plies:
+		_cand_ply = plies
+		_cand = legal(board, side, ep, castle)
+		_cand.shuffle()
+		_best = null; _best_v = -1e9
 	var them = "b" if side == "w" else "w"
-	var best = null; var best_v = -1e9
-	for m in legal(board, side, ep, castle):
+	for _k in 2:
+		if _cand.empty(): break
+		var m = _cand.pop_back()
 		var a = apply(board, m, ep, castle)
 		var v = _material(a[0], side)
 		var worst = 0.0
@@ -258,15 +270,15 @@ func bot_think(p) -> Array:
 			if a[0][r[1]] != "":
 				var nb = apply(a[0], r, a[1], a[2])[0]
 				if not attacked(nb, nb.find(them + "K"), side): worst = max(worst, v - _material(nb, side))
-		var reply = legal(a[0], them, a[1], a[2])
-		if reply.empty() and attacked(a[0], a[0].find(them + "K"), side): v += 1000   # mate
+		if attacked(a[0], a[0].find(them + "K"), side) and legal(a[0], them, a[1], a[2]).empty(): v += 1000   # mate
 		v -= worst
-		v += randf() * 0.2
-		if v > best_v:
-			best_v = v
-			best = m
-	if best == null: return []
-	return [{"t": "sq", "i": best[0]}, {"t": "sq", "i": best[1]}]
+		if v > _best_v:
+			_best_v = v
+			_best = m
+	if not _cand.empty() or _best == null: return []
+	var mv = _best
+	_best = null
+	return [{"t": "sq", "i": mv[0]}, {"t": "sq", "i": mv[1]}]
 
 # ------------------------------------------------------------------ drawing
 const SQ = 104.0
