@@ -1,0 +1,106 @@
+class_name PartyGame
+extends Screen
+## Shared flow for party games: intro with a 3-2-1 countdown, play, reveal, next round, then the results screen.
+## Subclasses fill in the hooks and draw their own stage; the scoreboard strip and countdown are drawn here.
+
+enum S { INTRO, PLAY, REVEAL }
+var state = S.INTRO
+var state_t = 0.0
+var round_no = 0
+var rounds = 1
+var title = ""
+var how_to = ""
+var accent = Color("38bdf8")
+var _last_count = 4
+
+func enter(_args: Dictionary) -> void:
+	Party.changed.connect(_on_party)
+	setup()
+	next_round()
+
+func _exit_tree() -> void:
+	if Party.changed.is_connected(_on_party): Party.changed.disconnect(_on_party)
+
+func _on_party() -> void:
+	player_changed()
+
+func key(a: String, pressed: bool) -> bool:
+	if a == "back" and pressed:
+		main.go("lobby", {"pick": get_id()})
+		return true
+	return remote(a, pressed)
+
+# hooks
+func get_id() -> String: return ""
+func setup() -> void: pass
+func round_start() -> void: pass
+func play_start() -> void: pass
+func play_tick(_dt: float) -> void: pass
+func reveal_start() -> void: pass
+func reveal_seconds() -> float: return 3.0
+func draw_stage() -> void: pass
+func remote(_a: String, _pressed: bool) -> bool: return true
+func player_changed() -> void: pass
+func round_label() -> String: return "Ronde %d" % round_no
+
+func next_round() -> void:
+	round_no += 1
+	set_state(S.INTRO)
+	_last_count = 4
+	round_start()
+	Party.send_all(Party.wait(round_label(), "Lihat layar TV"))
+
+func set_state(s: int) -> void:
+	state = s; state_t = 0.0
+	match s:
+		S.PLAY: play_start()
+		S.REVEAL: reveal_start()
+
+func finish() -> void:
+	main.go("results", {"game": get_id(), "title": title})
+
+func tick(dt: float) -> void:
+	state_t += dt
+	match state:
+		S.INTRO:
+			var n = 3 - int(state_t)
+			if n != _last_count and n > 0:
+				_last_count = n; Sfx.play("tick", 1.0 + (3 - n) * 0.12)
+			if state_t >= 3.0:
+				Sfx.play("ok", 1.4)
+				set_state(S.PLAY)
+		S.PLAY: play_tick(dt)
+		S.REVEAL:
+			if state_t >= reveal_seconds():
+				if round_no >= rounds: finish()
+				else: next_round()
+
+func _draw() -> void:
+	draw_stage()
+	# header
+	Toon.panel(self, Rect2(60, 34, Toon.text_width(title.to_upper(), 34) + 60, 66), accent, 33, 6, 6)
+	Toon.text(self, title.to_upper(), Vector2(90, 80), 34, Toon.INK, -1)
+	if rounds > 1:
+		Toon.text(self, "%s/%d" % [round_label(), rounds], Vector2(1860, 80), 34, Color.WHITE, 1, 8)
+	# scoreboard
+	var x = 70.0
+	for p in Party.online():
+		var label = "%s  %d" % [p.name.left(8), shown_score(p)]
+		var w = Toon.text_width(label, 28) + 90
+		Toon.panel(self, Rect2(x, 1000, w, 58), Color("111a2e"), 29, 5, 0)
+		Toon.buddy(self, Vector2(x + 34, 1012), 20, p.color, t)
+		Toon.text(self, label, Vector2(x + 64, 1040), 28, Color.WHITE, -1)
+		x += w + 16
+	if state == S.INTRO:
+		draw_rect(Rect2(0, 0, 1920, 1080), Color(0, 0, 0, 0.45))
+		Toon.text(self, round_label(), Vector2(960, 380), 90, Color.WHITE, 0, 16)
+		Toon.text(self, how_to, Vector2(960, 460), 36, Color("e2e8f0"), 0, 8)
+		var n = 3 - int(state_t)
+		var u = fmod(state_t, 1.0)
+		var s = 1.8 - 0.8 * min(1.0, u / 0.2) if u < 0.2 else 1.0
+		draw_circle(Vector2(960, 640), 110 * s, accent)
+		draw_arc(Vector2(960, 640), 110 * s, 0, TAU, 48, Toon.INK, 10, true)
+		draw_arc(Vector2(960, 640), 130, -PI / 2, -PI / 2 + TAU * (1.0 - u), 48, Color.WHITE, 8, true)
+		Toon.text(self, str(max(1, n)), Vector2(960, 640 + 50 * s), int(150 * s), Color.WHITE, 0, 14)
+
+func shown_score(p) -> int: return p.score
