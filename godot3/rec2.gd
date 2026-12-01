@@ -38,7 +38,7 @@ func _idle(_d):
 	if not started or not is_instance_valid(main.screen): return false
 	var sc = main.screen
 	for i in n: _bot(sc, i)
-	if f % (30 if game in ["cards", "chess", "tycoon"] else 6) == 0 and shots.size() < 48:
+	if f % (30 if game in ["cards", "chess", "tycoon", "kitchen"] else 6) == 0 and shots.size() < 48:
 		var img = root.get_texture().get_data()
 		img.flip_y()
 		if shots.size() == 24: img.save_png("res://../build/rec/full-%s.png" % game)
@@ -56,7 +56,7 @@ func _idle(_d):
 	return false
 func _send(i, d): main._on_message(PIDS[i], d)
 func _bot(sc, i):
-	if game in ["cards", "chess", "tycoon", "quiz", "reflex", "race", "arcade", "shooter"]:
+	if game in ["cards", "chess", "tycoon", "quiz", "reflex", "race", "arcade", "shooter", "bounce", "paint", "kitchen"]:
 		if i == 0 and sc.has_method("bot_think") and f % 6 == 0 and sc.state == sc.S.PLAY:
 			var p = root.get_node("Party").players[PIDS[0]]
 			for d in sc.bot_think(p): sc.msg(p, d)   # the game's own AI plays the human seat, as if from the phone

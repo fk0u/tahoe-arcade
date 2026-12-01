@@ -17,6 +17,9 @@ const GAMES = [
 	{"id": "tycoon", "name": "Juragan Dunia", "desc": "Beli kota-kota dunia", "color": Color("16a34a")},
 	{"id": "shooter", "name": "Tembak Seru", "desc": "Ambil senjata, KO lawan", "color": Color("e11d48")},
 	{"id": "arcade", "name": "Arcade Kilat", "desc": "Tiga mini-game kilat", "color": Color("8b5cf6")},
+	{"id": "bounce", "name": "Pantul Bola", "desc": "Jaga gawangmu dari bola", "color": Color("06b6d4")},
+	{"id": "paint", "name": "Cat Wilayah", "desc": "Cat lantai paling luas", "color": Color("ec4899")},
+	{"id": "kitchen", "name": "Dapur Masak", "desc": "Masak dan antar pesanan", "color": Color("f97316")},
 ]
 
 var pick = 0
@@ -277,6 +280,14 @@ func _mini(id: String, c: Vector2, sel: bool) -> void:
 			Toon.star(self, c + Vector2(-34, -20 + sin(a * 4) * 8), 22, Color("facc15"), 4)
 			draw_circle(c + Vector2(30, -10), 20, Color("facc15"))
 			Toon.text(self, "$", c + Vector2(30, 0), 24, Color("a16207"), 0)
+		"bounce":
+			draw_arc(c + Vector2(0, -10), 46, 0, TAU, 32, Color("67e8f9"), 6, true)
+			draw_circle(c + Vector2(cos(a * 3) * 30, -10 + sin(a * 3) * 30), 12, Color("fde047"))
+		"paint":
+			draw_circle(c + Vector2(-26, -10), 26, Color("ec4899")); draw_circle(c + Vector2(20, 0), 22, Color("38bdf8")); draw_circle(c + Vector2(4, -26), 18, Color("facc15"))
+		"kitchen":
+			draw_circle(c + Vector2(0, -6), 34, Color("374151")); draw_circle(c + Vector2(0, -6), 20, Color("b91c1c"))
+			Toon.oval(self, c + Vector2(0, -50 - sin(a * 5) * 4), 20, 10, Color(1, 1, 1, 0.5))
 		"race":
 			Toon.mascot(self, c + Vector2(sin(a * 2) * 20, -abs(sin(a * 12)) * 10), 36, Toon.PLAYER[4], t, 1.0, Vector2(1, 0), 3)
 

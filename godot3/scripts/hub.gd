@@ -16,6 +16,9 @@ const GAMES = [
 	{"id": "tycoon", "name": "Juragan Dunia", "tag": "Party · papan", "desc": "Beli Jakarta sampai New York. Tarik sewa, bangun kota, jadi terkaya.", "color": Color("16a34a")},
 	{"id": "shooter", "name": "Tembak Seru", "tag": "Party · shooter", "desc": "Arena tembak-tembakan: ambil Shotgun, Laser, Roket. Paling banyak KO menang.", "color": Color("e11d48")},
 	{"id": "arcade", "name": "Arcade Kilat", "tag": "Party · arcade", "desc": "Tangkap bintang, hindari meteor, rebut koin. Tiga ronde kilat.", "color": Color("8b5cf6")},
+	{"id": "bounce", "name": "Pantul Bola", "tag": "Party · bola", "desc": "Tiap pemain menjaga gawang di tepi arena. Bola makin banyak, jangan kebobolan!", "color": Color("06b6d4")},
+	{"id": "paint", "name": "Cat Wilayah", "tag": "Party · cat", "desc": "Jalan dan semprot cat. Wilayah warnamu paling luas, kamu menang.", "color": Color("ec4899")},
+	{"id": "kitchen", "name": "Dapur Masak", "tag": "Party · masak", "desc": "Ambil bahan, masak di kompor, antar Burger dan Nasi Telur sebelum pesanan batal.", "color": Color("f97316")},
 	{"id": "drift", "name": "Tahoe Drift", "tag": "Solo · remote TV", "desc": "Salip mobil di jalan raya, ambil koin, pakai nitro.", "color": Color("f97316")},
 ]
 
@@ -237,6 +240,15 @@ func _icon(ci: CanvasItem, id: String, c: Vector2, s: float) -> void:
 		"arcade":
 			Toon.star(ci, c + Vector2(-s * 0.3, -s * 0.1), s * 0.35, Color("facc15"), 4)
 			ci.draw_circle(c + Vector2(s * 0.35, s * 0.1), s * 0.28, Color("facc15"))
+		"bounce":
+			ci.draw_arc(c, s * 0.6, 0, TAU, 32, Color("67e8f9"), s * 0.08, true)
+			ci.draw_circle(c + Vector2(s * 0.2, -s * 0.15), s * 0.2, Color("fde047"))
+		"paint":
+			ci.draw_circle(c + Vector2(-s * 0.25, 0), s * 0.35, Color("ec4899"))
+			ci.draw_circle(c + Vector2(s * 0.25, s * 0.1), s * 0.3, Color("38bdf8"))
+		"kitchen":
+			ci.draw_circle(c, s * 0.5, Color("374151"))
+			ci.draw_circle(c, s * 0.3, Color("b91c1c"))
 		"football":
 			ci.draw_circle(c, s * 0.62, Toon.INK)
 			ci.draw_circle(c, s * 0.55, Color.white)
