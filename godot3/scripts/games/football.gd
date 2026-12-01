@@ -137,23 +137,26 @@ func reveal_start() -> void:
 		Party.send(p, Party.result(0, "Timmu menang!" if tm == win else ("Seri!" if win < 0 else "Timmu kalah"), "%d - %d" % goals, 200 if tm == win else 0))
 	if win >= 0: Sfx.play("win")
 
-func draw_stage() -> void:
-	draw_rect(Rect2(0, 0, 1920, 1080), map.bg)
+## The pitch, its lines and the nets never change during a match: drawn once into the backdrop layer.
+func draw_back(ci: CanvasItem) -> void:
+	ci.draw_rect(Rect2(0, 0, 1920, 1080), map.bg)
 	for i in 12:   # mowed stripes
-		draw_rect(Rect2(field.position.x + i * field.size.x / 12, field.position.y, field.size.x / 12, field.size.y), map.a if i % 2 == 0 else map.b)
+		ci.draw_rect(Rect2(field.position.x + i * field.size.x / 12, field.position.y, field.size.x / 12, field.size.y), map.a if i % 2 == 0 else map.b)
 	var c = Toon.center(field)
 	var w: Color = map.line
-	draw_rect(field, w, false, 6)
-	draw_line(Vector2(c.x, field.position.y), Vector2(c.x, field.end.y), w, 6)
-	draw_arc(c, 130, 0, TAU, 48, w, 6, true)
+	ci.draw_rect(field, w, false, 6)
+	ci.draw_line(Vector2(c.x, field.position.y), Vector2(c.x, field.end.y), w, 6)
+	ci.draw_arc(c, 130, 0, TAU, 48, w, 6, true)
 	for sx in [-1, 1]:
 		var gx = field.position.x if sx < 0 else field.end.x
-		draw_rect(Rect2(gx - (0 if sx < 0 else 200), c.y - 200, 200, 400), w, false, 6)
+		ci.draw_rect(Rect2(gx - (0 if sx < 0 else 200), c.y - 200, 200, 400), w, false, 6)
 		# the goal: net behind the line in the team's colour
 		var net = Rect2(gx - (60 if sx < 0 else 0), c.y - GOAL_H / 2, 60, GOAL_H)
-		draw_rect(net, Toon.alpha(TEAM_COL[0 if sx < 0 else 1], 0.35))
-		for k in 7: draw_line(Vector2(net.position.x, net.position.y + k * GOAL_H / 6), Vector2(net.end.x, net.position.y + k * GOAL_H / 6), Color(1, 1, 1, 0.4), 2)
-		draw_rect(net, Color.white, false, 8)
+		ci.draw_rect(net, Toon.alpha(TEAM_COL[0 if sx < 0 else 1], 0.35))
+		for k in 7: ci.draw_line(Vector2(net.position.x, net.position.y + k * GOAL_H / 6), Vector2(net.end.x, net.position.y + k * GOAL_H / 6), Color(1, 1, 1, 0.4), 2)
+		ci.draw_rect(net, Color.white, false, 8)
+
+func draw_stage() -> void:
 	# scoreboard
 	Toon.panel(self, Rect2(780, 40, 360, 96), Color("0b1220"), 30, 6, 6)
 	Toon.text(self, str(goals[0]), Vector2(880, 118), 80, TEAM_COL[0], 0, 10)

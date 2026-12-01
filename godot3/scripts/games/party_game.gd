@@ -61,6 +61,7 @@ func next_round() -> void:
 	set_state(S.INTRO)
 	_last_count = 4
 	round_start()
+	static_dirty = true   # a new round may bring a new map: redraw the static backdrop
 	Party.send_all(Party.wait(round_label(), "Lihat layar TV"))
 
 func set_state(s: int) -> void:

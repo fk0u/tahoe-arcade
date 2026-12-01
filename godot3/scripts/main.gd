@@ -39,6 +39,8 @@ var _fps_t = 0.0
 var _pending = null
 var _iris_dir = 0
 var _scripts = {}
+var _swap_frames = 0
+var _hold = 0
 
 func _ready() -> void:
 	get_tree().set_auto_accept_quit(false)
@@ -76,13 +78,19 @@ func go(name: String, args := {}) -> void:
 
 func _swap(name: String, args: Dictionary) -> void:
 	if is_instance_valid(screen):
+		stage.remove_child(screen)   # gone this frame, not drawn alongside the new screen
 		screen.queue_free()
 	Engine.time_scale = 1.0
 	_stop_until = 0
+	var u0 = OS.get_ticks_usec()
 	screen = (_scripts[name] if _scripts.has(name) else load(SCREENS[name])).new()
+	var u1 = OS.get_ticks_usec()
 	screen.main = self
 	stage.add_child(screen)
+	var u2 = OS.get_ticks_usec()
 	screen.enter(args)
+	if OS.is_debug_build(): print("[perf] swap %s new=%dus add=%dus enter=%dus" % [name, u1 - u0, u2 - u1, OS.get_ticks_usec() - u2])
+	_swap_frames = 6
 
 func _notification(what: int) -> void:
 	if what == MainLoop.NOTIFICATION_WM_GO_BACK_REQUEST or what == MainLoop.NOTIFICATION_WM_QUIT_REQUEST:
@@ -162,6 +170,9 @@ var _worst_us = 0
 
 func _process(_dt: float) -> void:
 	var fu = OS.get_ticks_usec()
+	if _swap_frames > 0 and OS.is_debug_build():
+		_swap_frames -= 1
+		print("[perf] after swap frame=%dus tick=%dus draw=%dus" % [fu - _frame_us, screen.tick_us if is_instance_valid(screen) else 0, screen.draw_max_us if is_instance_valid(screen) else 0])
 	if _frame_us > 0: _worst_us = max(_worst_us, fu - _frame_us)
 	_frame_us = fu
 	var now = OS.get_ticks_msec()
@@ -178,11 +189,14 @@ func _process(_dt: float) -> void:
 	stage.rotation = 0.012 * s * sin(c * 1.3)
 	fx.step(real)
 	# iris wipe
-	if _iris_dir != 0:
+	if _hold > 0:
+		_hold -= 1
+	elif _iris_dir != 0:
 		overlay.iris = clamp(overlay.iris + _iris_dir * real / (0.22 if _iris_dir < 0 else 0.32), 0.0, 1.0)
 		if _iris_dir < 0 and overlay.iris <= 0.0:
 			_swap(_pending[0], _pending[1])
 			_iris_dir = 1
+			_hold = 3   # stay dark while the new screen pays for its first draws, then open smoothly
 		elif _iris_dir > 0 and overlay.iris >= 1.0:
 			_iris_dir = 0
 			_pending = null

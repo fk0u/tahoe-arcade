@@ -287,14 +287,18 @@ var origin = Vector2(960 - 4 * SQ, 540 - 4 * SQ + 20)
 func _sq_pos(i: int) -> Vector2:
 	return origin + Vector2(_col(i) + 0.5, _row(i) + 0.5) * SQ
 
-func draw_stage() -> void:
-	draw_rect(Rect2(0, 0, 1920, 1080), Color("292524"))
-	for i in 12: Toon.oval(self, Vector2(fmod(i * 571.0, 1920.0), fmod(i * 293.0, 1080.0)), 220, 90, Color(1, 1, 1, 0.02))
-	var r = Rect2(origin, Vector2(8, 8) * SQ)
-	Toon.panel(self, r.grow(26), Color("78350f"), 20, 8, 12)
+## The board, its frame and the coordinates never change: drawn once into the backdrop layer.
+func draw_back(ci: CanvasItem) -> void:
+	ci.draw_rect(Rect2(0, 0, 1920, 1080), Color("292524"))
+	for i in 12: Toon.oval(ci, Vector2(fmod(i * 571.0, 1920.0), fmod(i * 293.0, 1080.0)), 220, 90, Color(1, 1, 1, 0.02))
+	Toon.panel(ci, Rect2(origin, Vector2(8, 8) * SQ).grow(26), Color("78350f"), 20, 8, 12)
 	for i in 64:
-		var dark = (_row(i) + _col(i)) % 2 == 1
-		draw_rect(Rect2(origin + Vector2(_col(i), _row(i)) * SQ, Vector2(SQ, SQ)), Color("b45309") if dark else Color("fde68a"))
+		ci.draw_rect(Rect2(origin + Vector2(_col(i), _row(i)) * SQ, Vector2(SQ, SQ)), Color("b45309") if (_row(i) + _col(i)) % 2 == 1 else Color("fde68a"))
+	for c in 8:
+		Toon.text(ci, "abcdefgh"[c], origin + Vector2((c + 0.5) * SQ, 8 * SQ + 22), 20, Color("fde68a"), 0)
+		Toon.text(ci, str(8 - c), origin + Vector2(-16, (c + 0.5) * SQ + 8), 20, Color("fde68a"), 0)
+
+func draw_stage() -> void:
 	for k in last:
 		if k >= 0: draw_rect(Rect2(origin + Vector2(_col(k), _row(k)) * SQ, Vector2(SQ, SQ)), Color(0.2, 0.8, 1.0, 0.35))
 	var them = "b" if side == "w" else "w"
@@ -306,9 +310,6 @@ func draw_stage() -> void:
 		if s0 >= 0: draw_rect(Rect2(origin + Vector2(_col(s0), _row(s0)) * SQ, Vector2(SQ, SQ)), Color(1, 1, 0, 0.45))
 	for i in 64:
 		if board.size() == 64 and board[i] != "": _piece(_sq_pos(i), board[i])
-	for c in 8:
-		Toon.text(self, "abcdefgh"[c], origin + Vector2((c + 0.5) * SQ, 8 * SQ + 22), 20, Color("fde68a"), 0)
-		Toon.text(self, str(8 - c), origin + Vector2(-16, (c + 0.5) * SQ + 8), 20, Color("fde68a"), 0)
 	# players beside the board
 	for s in ["w", "b"]:
 		var p = players.get(s)

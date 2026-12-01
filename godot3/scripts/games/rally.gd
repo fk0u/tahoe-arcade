@@ -162,22 +162,25 @@ func reveal_start() -> void:
 	for c in cars.values():
 		if not c.done: Party.send(c.p, Party.result(0, "Waktu habis", ""))
 
-func draw_stage() -> void:
-	draw_rect(Rect2(0, 0, 1920, 1080), map.grass)
-	draw_rect(Rect2(30, 40, 1860, 1000), Color("ca8a04"), false, 14)
+## Grass, kerbs, the track and the start line never change: drawn once into the backdrop layer.
+func draw_back(ci: CanvasItem) -> void:
+	ci.draw_rect(Rect2(0, 0, 1920, 1080), map.grass)
+	ci.draw_rect(Rect2(30, 40, 1860, 1000), Color("ca8a04"), false, 14)
 	for i in 30:
-		Toon.oval(self, Vector2(fmod(i * 613.0, 1920.0), fmod(i * 337.0, 1080.0)), 60, 26, Color(0, 0, 0, 0.06))
+		Toon.oval(ci, Vector2(fmod(i * 613.0, 1920.0), fmod(i * 337.0, 1080.0)), 60, 26, Color(0, 0, 0, 0.06))
 	var loop = PoolVector2Array(path); loop.append(path[0])
-	draw_polyline(loop, Toon.INK, TRACK_W + 16, true)
-	draw_polyline(loop, Color("f8fafc"), TRACK_W + 6, true)
-	draw_polyline(loop, map.dirt, TRACK_W - 8, true)
+	ci.draw_polyline(loop, Toon.INK, TRACK_W + 16, true)
+	ci.draw_polyline(loop, Color("f8fafc"), TRACK_W + 6, true)
+	ci.draw_polyline(loop, map.dirt, TRACK_W - 8, true)
 	for i in path.size():   # kerb blocks on the outside
-		if i % 2 == 0: draw_circle(path[i], 6, Color(0, 0, 0, 0.08))
+		if i % 2 == 0: ci.draw_circle(path[i], 6, Color(0, 0, 0, 0.08))
 	# start / finish line
 	var dir = (path[1] - path[0]).normalized(); var nrm = dir.tangent()
 	for k in 8:
 		var p0 = path[0] + nrm * (-TRACK_W / 2 + k * TRACK_W / 8)
-		draw_line(p0, p0 + nrm * TRACK_W / 8, Color.white if k % 2 == 0 else Toon.INK, 18)
+		ci.draw_line(p0, p0 + nrm * TRACK_W / 8, Color.white if k % 2 == 0 else Toon.INK, 18)
+
+func draw_stage() -> void:
 	for s in skid:
 		draw_circle(s[0], 5, Color(0.25, 0.18, 0.1, 0.35 * max(0.0, 1.0 - s[1] / 6.0)))
 	var l = cars.values()
