@@ -131,3 +131,11 @@ func draw_stage() -> void:
 		var w2 = Toon.text_width(s2, 64) + 100
 		Toon.panel(self, Rect2(960 - w2 / 2, 160, w2, 110), Color("facc15"), 55, 8, 10)
 		Toon.text(self, s2, Vector2(960, 238), 64, Toon.INK, 0)
+
+func bot_target(b) -> Vector2:
+	var q = (b.pos - center) / island
+	if q.length() > 0.72: return center   # too close to the edge: get back to safety
+	return .bot_target(b)
+
+func bot_wants_action(b, d: Vector2) -> bool:
+	return d.length() < BR * 2.6 and b.face.dot(d.normalized()) > 0.6 and randf() < 0.5

@@ -7,9 +7,9 @@ var center = Vector2(960, 560)
 var ring = 430.0
 var bodies = {}   # pid -> body (see round_start)
 var skids = []    # [pos, age]: drag marks left in the sand by feet that are being pushed back
-const DRIVE = 1500.0      # how hard a stick pushes a buddy (px/s^2)
-const GRIP = 3.2          # ground friction (1/s)
-const DASH = 1050.0       # charge speed
+const DRIVE = 3300.0      # how hard a stick pushes a buddy (px/s^2)
+const GRIP = 7.0          # ground friction (1/s)
+const DASH = 1900.0       # charge speed
 const WIND = 0.14         # crouch before a charge (anticipation)
 var winner = null
 
@@ -256,3 +256,19 @@ static func iceil(v): return int(ceil(v))
 
 func _by_center(x, y): return x.pos.distance_to(center) < y.pos.distance_to(center)
 func _by_y(a, b): return a.pos.y < b.pos.y
+
+# ------------------------------------------------------------------ AI
+func bot_think(p) -> Array:
+	var b = bodies.get(p.pid)
+	if b == null or not b.alive: return []
+	var best = null
+	for o in bodies.values():
+		if o != b and o.alive and (best == null or o.pos.distance_to(b.pos) < best.pos.distance_to(b.pos)): best = o
+	var tgt = best.pos if best else center
+	if b.pos.distance_to(center) > ring * 0.8: tgt = center   # back away from the edge
+	var d: Vector2 = tgt - b.pos
+	var v = d.normalized().rotated(sin(t * 1.7 + p.joined_at) * 0.2)
+	var out = [{"t": "stick", "x": v.x, "y": v.y}]
+	if best and d.length() < 260 and d.length() > 120 and t - b.dash_at > 1.2 and randf() < 0.12:
+		out.append({"t": "btn", "id": "a", "down": true})
+	return out

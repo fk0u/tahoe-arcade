@@ -19,6 +19,7 @@ class Player:
 	var emote = ""     # Toon.EMOTES id, shown until emote_until
 	var emote_until = 0
 	var emote_at = 0
+	var bot = false    # an AI player: no phone, the game drives it through bot_think()
 
 var players = {}   # pid -> Player
 var votes = {}     # pid -> game id
@@ -93,6 +94,7 @@ func _dress(p) -> void:
 
 func _profile_all() -> void:
 	for q in online():
+		if q.bot: continue
 		var taken = []
 		for i in Toon.PLAYER.size():
 			if _taken(i, q): taken.append(i)
@@ -138,8 +140,47 @@ func online() -> Array:
 	return out
 
 func lead():
-	var o = online()
-	return o[0] if o.size() > 0 else null
+	for p in online():
+		if not p.bot: return p
+	return null
+
+const BOT_NAMES = ["Bot Ucok", "Bot Siti", "Bot Joko", "Bot Ayu", "Bot Budi", "Bot Rara", "Bot Dodi"]
+
+## Adds an AI player with a free colour and a random look. Returns it, or null when the room is full.
+func add_bot():
+	if online().size() >= Toon.PLAYER.size(): return null
+	var p = Player.new()
+	var n = 0
+	for q in players.values():
+		if q.bot: n += 1
+	p.pid = "bot-%d-%d" % [n, OS.get_ticks_msec()]
+	p.name = BOT_NAMES[n % BOT_NAMES.size()]
+	p.bot = true
+	p.color = Toon.PLAYER[_free_color()]
+	p.hat = randi() % Toon.HATS.size()
+	p.eyes = randi() % Toon.EYES.size()
+	p.joined_at = OS.get_ticks_msec()
+	players[p.pid] = p
+	_dress(p)
+	emit_signal("changed")
+	return p
+
+func remove_bot() -> bool:
+	var last = null
+	for q in players.values():
+		if q.bot and (last == null or q.joined_at > last.joined_at): last = q
+	if last == null: return false
+	players.erase(last.pid); votes.erase(last.pid)
+	for k in Toon.looks.keys():
+		if Toon.looks[k] == last: Toon.looks.erase(k)
+	emit_signal("changed")
+	return true
+
+func humans() -> int:
+	var n = 0
+	for p in online():
+		if not p.bot: n += 1
+	return n
 
 func ranking() -> Array:
 	var r = []
@@ -150,6 +191,7 @@ func ranking() -> Array:
 
 ## Sends a controller layout to one player, with their colour and name.
 func send(p, layout: Dictionary) -> void:
+	if p.bot: return
 	var m = layout.duplicate()
 	m["color"] = "#" + p.color.to_html(false)
 	m["name"] = p.name

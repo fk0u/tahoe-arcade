@@ -5,8 +5,8 @@ extends "res://scripts/games/party_game.gd"
 const BR = 46.0           # body radius
 var field = Rect2(110, 150, 1700, 820)
 var bodies = {}           # pid -> body
-var drive = 1500.0
-var grip = 3.4
+var drive = 3500.0
+var grip = 8.0
 var walls = true          # false: bodies can leave the field (brawl: falling off is a KO)
 
 func new_body(p, pos: Vector2) -> Dictionary:
@@ -99,7 +99,7 @@ func _step(dt: float) -> void:
 ## Knocks a body away from a point (hits, explosions). Big hits stun.
 func knock(b, from: Vector2, power: float, stun := 0.0) -> void:
 	var dir = (b.pos - from).normalized() if b.pos.distance_to(from) > 1 else Vector2.UP
-	b.vel += dir * power
+	b.vel += dir * power * 2.2   # grip is high, so a hit needs more speed to carry the same distance
 	b.pop = 0.3; b.stun = max(b.stun, stun)
 
 ## Draws a body: shadow, lean, arms reaching into whoever it pushes (or along `reach` when acting), the buddy, name.
@@ -147,3 +147,25 @@ func draw_order() -> Array:
 	var l = alive_bodies()
 	l.sort_custom(self, "by_y")
 	return l
+
+# ------------------------------------------------------------------ AI
+## Default arena bot: walk at the nearest rival, act when close. Games override bot_target / bot_wants_action.
+func bot_think(p) -> Array:
+	var b = bodies.get(p.pid)
+	if b == null or not b.alive: return []
+	var tgt = bot_target(b)
+	var d: Vector2 = tgt - b.pos
+	var v = d.normalized() * clamp(d.length() / 140.0, 0.35, 1.0)
+	v = v.rotated(sin(t * 1.3 + p.joined_at) * 0.25)   # not a perfect line: a little human wobble
+	var out = [{"t": "stick", "x": v.x, "y": v.y}]
+	if bot_wants_action(b, d): out.append({"t": "btn", "id": "a", "down": true})
+	return out
+
+func bot_target(b) -> Vector2:
+	var best = null
+	for o in alive_bodies():
+		if o != b and (best == null or o.pos.distance_to(b.pos) < best.pos.distance_to(b.pos)): best = o
+	return best.pos if best else Toon.center(field)
+
+func bot_wants_action(_b, d: Vector2) -> bool:
+	return d.length() < BR * 3.0 and randf() < 0.35

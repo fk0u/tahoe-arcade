@@ -13,7 +13,7 @@ func setup() -> void:
 	title = "Tank Buddy"; accent = Color("84cc16"); rounds = 3
 	how_to = "Stik untuk jalan dan belok, TEMBAK untuk menembak. Peluru memantul sekali!"
 	field = Rect2(110, 160, 1700, 820)
-	drive = 900.0; grip = 4.5
+	drive = 1800.0; grip = 9.0
 
 func round_start() -> void:
 	shells.clear(); marks.clear()
@@ -164,3 +164,15 @@ func _tank(b) -> void:
 		draw_circle(b.pos + Vector2(-24 + k * 24, 62), 9, Toon.INK)
 		draw_circle(b.pos + Vector2(-24 + k * 24, 62), 6, Color("ef4444") if k < b.hp else Color("475569"))
 	Toon.text(self, b.p.name.left(8), b.pos + Vector2(0, 98), 24, Color.white, 0, 6)
+
+func bot_think(p) -> Array:
+	var b = bodies.get(p.pid)
+	if b == null or not b.alive: return []
+	var tgt = bot_target(b)
+	var d: Vector2 = tgt - b.pos
+	# keep a firing distance: close in when far, circle when near
+	var v = d.normalized() if d.length() > 420 else d.normalized().tangent() * (1 if int(p.joined_at) % 2 == 0 else -1)
+	if d.length() < 420 and abs(b.face.angle_to(d)) > 0.25: v = d.normalized() * 0.3   # turn the hull to aim
+	var out = [{"t": "stick", "x": v.x, "y": v.y}]
+	if b.cd <= 0 and abs(b.face.angle_to(d)) < 0.18 and randf() < 0.6: out.append({"t": "btn", "id": "a", "down": true})
+	return out

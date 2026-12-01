@@ -130,3 +130,15 @@ func draw_stage() -> void:
 
 static func iclamp(v, a, b): return int(clamp(v, a, b))
 static func iceil(v): return int(ceil(v))
+
+# ------------------------------------------------------------------ AI
+var _bot_rt = {}
+func bot_think(p) -> Array:
+	if fouls.has(p.pid): return []
+	for o in order:
+		if o[0] == p: return []
+	if not go:
+		if decoy > 0 and randf() < 0.01: return [{"t": "tap"}]   # sometimes falls for the trick
+		return []
+	if not _bot_rt.has(p.pid) or _bot_rt[p.pid][0] != round_no: _bot_rt[p.pid] = [round_no, rand_range(0.24, 0.55)]
+	return [{"t": "tap"}] if state_t - go_at > _bot_rt[p.pid][1] else []

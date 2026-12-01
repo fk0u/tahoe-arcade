@@ -29,6 +29,18 @@ func key(a: String, pressed: bool) -> bool:
 		return true
 	return remote(a, pressed)
 
+# AI players: every 0.1 s each bot gets bot_think(p), which returns the messages a phone would have sent
+var _bot_t = 0.0
+func bot_think(_p) -> Array: return []
+
+func _bots(dt: float) -> void:
+	_bot_t += dt
+	if _bot_t < 0.1: return
+	_bot_t = 0.0
+	for p in Party.online():
+		if p.bot:
+			for d in bot_think(p): msg(p, d)
+
 # hooks
 func get_id() -> String: return ""
 func setup() -> void: pass
@@ -64,7 +76,7 @@ var _empty_t = 0.0
 
 func tick(dt: float) -> void:
 	state_t += dt
-	_empty_t = _empty_t + dt if Party.online().empty() else 0.0
+	_empty_t = _empty_t + dt if Party.humans() == 0 else 0.0
 	if _empty_t > 6.0:
 		main.go("lobby", {"pick": get_id()})
 		return
@@ -78,6 +90,7 @@ func tick(dt: float) -> void:
 				Sfx.play("ok", 1.4)
 				set_state(S.PLAY)
 		S.PLAY:
+			_bots(dt)
 			play_tick(dt)
 			# safety nets: a round never hangs (lost messages, a stuck rule) and an empty room returns to the lobby
 			if state == S.PLAY and state_t > 150: set_state(S.REVEAL)

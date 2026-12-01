@@ -91,7 +91,7 @@ func play_tick(dt: float) -> void:
 		# split into forward and sideways: sideways bleeds off slowly (drift), forward has rolling drag
 		var fv = fwd * c.vel.dot(fwd)
 		var sv = c.vel - fv
-		var side_grip = 2.6 if not on_grass else 4.0
+		var side_grip = 3.6 if not on_grass else 5.0
 		sv *= exp(-side_grip * dt)
 		fv *= exp(-(2.2 if on_grass else 0.7) * dt)
 		c.vel = fv + sv
@@ -207,3 +207,12 @@ func _car(c) -> void:
 
 func _by_y(a, b): return a.pos.y < b.pos.y
 func _by_dist(a, b): return a.dist > b.dist
+
+# ------------------------------------------------------------------ AI
+func bot_think(p) -> Array:
+	var c = cars.get(p.pid)
+	if c == null or c.done: return []
+	var look = 4 + int(c.vel.length() / 200.0)
+	var tgt = path[(c.seg + look) % path.size()]
+	var d: Vector2 = (tgt - c.pos).normalized() * (0.85 + 0.15 * sin(t + p.joined_at))
+	return [{"t": "stick", "x": d.x, "y": d.y}]

@@ -116,3 +116,10 @@ static func iclamp(v, a, b): return int(clamp(v, a, b))
 static func iceil(v): return int(ceil(v))
 
 func _by_steps(a, b): return steps.get(a.pid, 0) > steps.get(b.pid, 0)
+
+# ------------------------------------------------------------------ AI
+func bot_think(_p) -> Array:
+	var out = []
+	for _i in (2 if randf() < 0.25 else 1):   # 7-10 taps a second, sometimes in turbo
+		if randf() < 0.8: out.append({"t": "tap"})
+	return out

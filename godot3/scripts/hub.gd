@@ -26,9 +26,9 @@ func key(a: String, pressed: bool) -> bool:
 	if not pressed:
 		return a != "back"
 	match a:
-		"left":
+		"left", "up":
 			_move(-1)
-		"right":
+		"right", "down":
 			_move(1)
 		"ok":
 			Sfx.play("ok")

@@ -52,6 +52,11 @@ func _ready() -> void:
 func _on_message(pid, data) -> void:
 	var p = Party.players.get(pid)
 	if p == null or not p.online: return
+	# a phone used as the TV remote: works on every screen, exactly like the remote's keys
+	if data.get("t") == "nav":
+		var k = str(data.get("k", ""))
+		if k in ["left", "right", "up", "down", "ok", "back"] and p == Party.lead(): _key(k, true)   # the room's lead holds the remote
+		return
 	if Party.handle(p, data): return
 	if is_instance_valid(screen): screen.msg(p, data)
 
@@ -75,7 +80,23 @@ func _notification(what: int) -> void:
 	if what == MainLoop.NOTIFICATION_WM_GO_BACK_REQUEST or what == MainLoop.NOTIFICATION_WM_QUIT_REQUEST:
 		_key("back", true)
 
+var _touch_from = null
+
 func _unhandled_input(e: InputEvent) -> void:
+	# touch screens (phones, tablets, touch TVs): swipe = arrows, tap = OK, two-finger tap = back
+	if e is InputEventScreenTouch:
+		if e.pressed:
+			if e.index == 1: _key("back", true)
+			elif e.index == 0: _touch_from = e.position
+		elif e.index == 0 and _touch_from != null:
+			var d: Vector2 = e.position - _touch_from
+			_touch_from = null
+			if d.length() < 60: _key("ok", true)
+			elif abs(d.x) > abs(d.y): _key("left" if d.x > 0 else "right", true)   # content follows the finger
+			else: _key("up" if d.y > 0 else "down", true)
+		return
+	if e is InputEventScreenDrag:
+		return
 	if e.is_echo():
 		return
 	var map = {"ui_left": "left", "ui_right": "right", "ui_up": "up", "ui_down": "down", "ui_accept": "ok", "ui_cancel": "back"}

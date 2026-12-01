@@ -7,12 +7,14 @@ var shots = []
 var game = "football"
 var n = 4
 var started = false
+var bots = 0
 const PIDS = ["aaaa1111", "bbbb2222", "cccc3333", "dddd4444"]
 const NAMES = ["Andi", "Rina", "Bayu", "Sari"]
 func _init():
 	for a in OS.get_cmdline_args():
 		if a.begins_with("--game="): game = a.substr(7)
 		if a.begins_with("--n="): n = int(a.substr(4))
+		if a.begins_with("--bots="): bots = int(a.substr(7))
 	main = load("res://main.tscn").instance()
 	root.add_child(main)
 func _idle(_d):
@@ -21,7 +23,8 @@ func _idle(_d):
 	if f == 5:
 		for i in n: party._on_join(PIDS[i], NAMES[i])
 		main._on_message(PIDS[0], {"t": "profile", "hat": 2, "eyes": 3})
-		main._on_message(PIDS[1], {"t": "profile", "hat": 6, "eyes": 2})
+		if n > 1: main._on_message(PIDS[1], {"t": "profile", "hat": 6, "eyes": 2})
+		for _i in bots: party.add_bot()
 	if f == 20:
 		main._swap(game, {})
 		var sc = main.screen
@@ -43,7 +46,7 @@ func _idle(_d):
 		for i in shots.size():
 			shots[i].convert(Image.FORMAT_RGB8)
 			out.blit_rect(shots[i], Rect2(0, 0, 480, 270), Vector2((i % 6) * 480, (i / 6) * 270))
-		out.save_png("res://../build/rec/%s.png" % game)
+		out.save_png("res://../build/rec/%s%s.png" % [game, "-bots" if bots > 0 else ""])
 		print("saved ", game)
 		quit()
 	return false

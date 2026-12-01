@@ -175,3 +175,12 @@ func _shape(i: int, c: Vector2, col: Color) -> void:
 
 static func iclamp(v, a, b): return int(clamp(v, a, b))
 static func iceil(v): return int(ceil(v))
+
+# ------------------------------------------------------------------ AI
+var _bot_at = {}
+func bot_think(p) -> Array:
+	if answers.has(p.pid): return []
+	if not _bot_at.has(p.pid) or _bot_at[p.pid][0] != round_no: _bot_at[p.pid] = [round_no, rand_range(2.0, 7.0)]
+	if state_t < _bot_at[p.pid][1]: return []
+	var pick = correct if randf() < 0.6 else randi() % opts.size()
+	return [{"t": "choice", "i": pick}]

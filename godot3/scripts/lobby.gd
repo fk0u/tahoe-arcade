@@ -19,6 +19,7 @@ var qr = []
 var qr_tex = null
 var hop = {}        # pid -> time joined (for the pop-in)
 var notice = ""
+var on_bots = false   # focus on the "Lawan AI" row under the game grid
 var notice_t = 0.0
 
 func enter(args: Dictionary) -> void:
@@ -55,21 +56,42 @@ func _index(id: String) -> int:
 
 func key(a: String, pressed: bool) -> bool:
 	if not pressed: return a != "back"
+	var n = GAMES.size()
 	match a:
-		"left", "up":
-			pick = (pick + GAMES.size() - 1) % GAMES.size()
+		"left":
+			if on_bots: _bots(-1)
+			else: _pick((pick + n - 1) % n)
+		"right":
+			if on_bots: _bots(1)
+			else: _pick((pick + 1) % n)
+		"up":
+			if on_bots: on_bots = false
+			elif pick >= 4: _pick(pick - 4)
 			Sfx.play("blip")
-			_layouts()
-		"right", "down":
-			pick = (pick + 1) % GAMES.size()
+		"down":
+			if pick + 4 < n: _pick(pick + 4)
+			else: on_bots = true
 			Sfx.play("blip")
-			_layouts()
 		"ok":
-			_start()
+			if on_bots: _bots(1)
+			else: _start()
 		"back":
 			Room.close(); Party.reset()
 			main.go("hub")
 	return true
+
+func _pick(i: int) -> void:
+	pick = i
+	Sfx.play("blip")
+	_layouts()
+
+func _bots(d: int) -> void:
+	if d > 0:
+		if Party.add_bot(): Sfx.play("ok", 1.2)
+		else: _say("Room penuh (8 pemain).")
+	elif not Party.remove_bot():
+		_say("Belum ada lawan AI.")
+	_layouts()
 
 func msg(p, d: Dictionary) -> void:
 	match d.get("t", ""):
@@ -82,12 +104,15 @@ func msg(p, d: Dictionary) -> void:
 			_layouts()
 		"start":
 			if p == Party.lead(): _start()
+		"bot":
+			if p == Party.lead(): _bots(int(d.get("d", 1)))
 
 func _start() -> void:
-	if Party.online().empty():
+	if Party.humans() == 0:
 		_say("Belum ada pemain. Scan QR dengan kamera HP.")
 		Sfx.play("error")
 		return
+	if Party.online().size() < 2: Party.add_bot()   # playing alone: an AI rival joins
 	Sfx.play("win")
 	Party.votes.clear()
 	for p in Party.players.values():
@@ -105,7 +130,7 @@ func _layouts() -> void:
 	for i in GAMES.size():
 		games.append({"id": GAMES[i].id, "name": GAMES[i].name, "desc": GAMES[i].desc, "votes": counts[i]})
 	for p in Party.online():
-		Party.send(p, {"v": "lobby", "games": games, "pick": GAMES[pick].id if p == lead else Party.votes.get(p.pid, ""), "lead": p == lead, "players": Party.online().size()})
+		Party.send(p, {"v": "lobby", "games": games, "pick": GAMES[pick].id if p == lead else Party.votes.get(p.pid, ""), "lead": p == lead, "players": Party.online().size(), "bots": Party.online().size() - Party.humans()})
 
 func _counts() -> Array:
 	var c = []
@@ -161,7 +186,11 @@ func _draw() -> void:
 		if counts[i] > 0:
 			Toon.panel(self, Rect2(r.end.x - 110, r.position.y - 16, 104, 40), Color.white, 20, 4, 0)
 			Toon.text(self, "%d suara" % counts[i], Vector2(r.end.x - 58, r.position.y + 12), 20, Toon.INK, 0)
-	Toon.text(self, GAMES[pick].desc, Vector2(1270, 712), 28, Color(1, 1, 1, 0.8), 0, 6)
+	Toon.text(self, GAMES[pick].desc, Vector2(1100, 712), 28, Color(1, 1, 1, 0.8), 0, 6)
+	var nb = Party.online().size() - Party.humans()
+	var br = Rect2(1500, 680, 340, 50)
+	Toon.panel(self, br.grow(4 if on_bots else 0), Color("facc15") if on_bots else Color("1e293b"), 25, 5 if on_bots else 3, 0)
+	Toon.text(self, "Lawan AI  -  %d  +" % nb, Toon.center(br) + Vector2(0, 11), 28, Toon.INK if on_bots else Color.white, 0)
 
 	# stage with players
 	var on = Party.leaderboard()
@@ -180,13 +209,15 @@ func _draw() -> void:
 		var pos = Vector2(790 + (i % 8) * 140, 860 - abs(sin(t * 2.5 + i)) * 14)
 		Toon.buddy(self, pos, 46 * min(pop, 1.5), p.color, t, 1.0 + 0.08 * sin(t * 5 + i), Vector2(0, 0), 0, i)
 		var nm = p.name.left(9)
+		if p.bot: Toon.panel(self, Rect2(pos.x + 22, pos.y - 66, 44, 28), Color("64748b"), 14, 3, 0)
+		if p.bot: Toon.text(self, "AI", Vector2(pos.x + 44, pos.y - 45), 20, Color.white, 0)
 		Toon.text(self, nm, pos + Vector2(0, 90), 26, Color.white, 0, 6)
 		if p == lead: Toon.star(self, pos + Vector2(-Toon.text_width(nm, 26) / 2 - 20, 80), 14, Color("facc15"), 3)
 		if ranked:
 			Toon.panel(self, Rect2(pos.x - 52, pos.y - 24 - 70, 34, 34), Color("facc15") if i == 0 else Color("e2e8f0"), 17, 4, 0)
 			Toon.text(self, str(i + 1), Vector2(pos.x - 35, pos.y - 66), 24, Toon.INK, 0)
 			Toon.text(self, "%d poin · %d menang" % [p.total, p.wins], pos + Vector2(0, 122), 20, Color("facc15"), 0, 4)
-	Toon.text(self, "Remote: pilih game  ·  OK mulai  ·  BACK keluar", Vector2(1270, 1050), 26, Color(1, 1, 1, 0.55), 0)
+	Toon.text(self, "Panah: pilih game  ·  Bawah: lawan AI  ·  OK mulai  ·  BACK keluar", Vector2(1270, 1050), 26, Color(1, 1, 1, 0.55), 0)
 	if not Room.online and Room.code != "":
 		Toon.text(self, "Menyambung ulang...", Vector2(1830, 100), 30, Color("f43f5e"), 1, 6)
 	if notice_t > 0:

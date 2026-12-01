@@ -11,6 +11,7 @@ var goals = [0, 0]
 var last_touch = null
 var flash_t = 0.0
 var flash_team = 0
+var _stuck = 0.0
 const TEAM_COL = [Color("38bdf8"), Color("f43f5e")]
 
 func get_id() -> String: return "football"
@@ -92,6 +93,14 @@ func play_tick(dt: float) -> void:
 		if ball.pos.y < field.position.y + BALL_R or ball.pos.y > field.end.y - BALL_R:
 			ball.vel.y *= -0.7
 			ball.pos.y = clamp(ball.pos.y, field.position.y + BALL_R, field.end.y - BALL_R)
+	# a ball pinned in a corner under a scrum for 3 s is dropped back in the middle (like a referee's drop ball)
+	var cornered = (ball.pos.x < field.position.x + 120 or ball.pos.x > field.end.x - 120) and (ball.pos.y < field.position.y + 120 or ball.pos.y > field.end.y - 120)
+	_stuck = _stuck + dt if cornered and ball.vel.length() < 200 else 0.0
+	if _stuck > 3.0:
+		_stuck = 0.0
+		ball.pos = Toon.center(field); ball.vel = Vector2.ZERO; ball.vz = 380.0; ball.z = 1.0
+		main.floater("Bola dilempar ulang", ball.pos + Vector2(0, -80), Color.white, 44)
+		Sfx.play("ok")
 	if state_t > 90: set_state(S.REVEAL)
 
 func _goal(tm: int) -> void:
@@ -174,3 +183,14 @@ func _ball() -> void:
 	for k in 3:
 		var q = top + Vector2(cos(a + k * TAU / 3), sin(a + k * TAU / 3)) * BALL_R * 0.5
 		draw_circle(q, BALL_R * 0.28, Toon.INK)
+
+func bot_target(b) -> Vector2:
+	var tm = team.get(b.p.pid, 0)
+	var goal = Vector2(field.end.x + 60, Toon.center(field).y) if tm == 0 else Vector2(field.position.x - 60, Toon.center(field).y)
+	return ball.pos - (goal - ball.pos).normalized() * (BR + BALL_R + 6)   # get behind the ball, facing the goal
+
+func bot_wants_action(b, _d: Vector2) -> bool:
+	var tm = team.get(b.p.pid, 0)
+	var goal = Vector2(field.end.x, Toon.center(field).y) if tm == 0 else Vector2(field.position.x, Toon.center(field).y)
+	var to_ball = ball.pos - b.pos
+	return to_ball.length() < BR + BALL_R + 30 and to_ball.normalized().dot((goal - ball.pos).normalized()) > 0.6 and randf() < 0.5
