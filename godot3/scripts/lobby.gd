@@ -15,6 +15,8 @@ const GAMES = [
 	{"id": "cards", "name": "Kartu Warna", "desc": "Samakan warna, habiskan kartu", "color": Color("ef4444")},
 	{"id": "chess", "name": "Catur", "desc": "Skak mat raja lawan", "color": Color("a16207")},
 	{"id": "tycoon", "name": "Juragan Dunia", "desc": "Beli kota-kota dunia", "color": Color("16a34a")},
+	{"id": "shooter", "name": "Tembak Seru", "desc": "Ambil senjata, KO lawan", "color": Color("e11d48")},
+	{"id": "arcade", "name": "Arcade Kilat", "desc": "Tiga mini-game kilat", "color": Color("8b5cf6")},
 ]
 
 var pick = 0
@@ -180,14 +182,14 @@ func _draw() -> void:
 	var counts = _counts()
 	for i in GAMES.size():
 		var sel = i == pick
-		var r = Rect2(720 + (i % 4) * 282, 286 + (i / 4) * 132, 266, 120)
+		var r = Rect2(720 + (i % 4) * 282, 282 + (i / 4) * 104, 266, 94)
 		if sel: r = r.grow(6 + 3 * sin(t * 5))
 		var col: Color = GAMES[i].color
 		Toon.panel(self, r, col if sel else col.darkened(0.55), 26, 8 if sel else 5, 10)
-		draw_set_transform(r.position + Vector2(r.size.x / 2, 50), 0, Vector2(0.6, 0.6))
+		draw_set_transform(r.position + Vector2(r.size.x / 2, 40), 0, Vector2(0.45, 0.45))
 		_mini(GAMES[i].id, Vector2.ZERO, sel)
 		draw_set_transform(Vector2.ZERO, 0, Vector2.ONE)
-		Toon.text(self, GAMES[i].name, r.position + Vector2(r.size.x / 2, 106), 26, Color.white, 0, 8)
+		Toon.text(self, GAMES[i].name, r.position + Vector2(r.size.x / 2, 84), 24, Color.white, 0, 8)
 		if counts[i] > 0:
 			Toon.panel(self, Rect2(r.end.x - 110, r.position.y - 16, 104, 40), Color.white, 20, 4, 0)
 			Toon.text(self, "%d suara" % counts[i], Vector2(r.end.x - 58, r.position.y + 12), 20, Toon.INK, 0)
@@ -267,6 +269,14 @@ func _mini(id: String, c: Vector2, sel: bool) -> void:
 		"tycoon":
 			Toon.panel(self, Rect2(c - Vector2(46, 30), Vector2(92, 60)), Color("22c55e"), 10, 4, 0)
 			Toon.text(self, "$", c + Vector2(0, 18), 50, Color("facc15"), 0, 6)
+		"shooter":
+			Toon.mascot(self, c + Vector2(-20, -10), 28, Toon.PLAYER[1], t, 1.0, Vector2(1, 0), 3)
+			draw_line(c + Vector2(0, -16), c + Vector2(50, -16), Toon.INK, 14)
+			draw_circle(c + Vector2(66 + fmod(a * 200, 40), -16), 7, Color("fde68a"))
+		"arcade":
+			Toon.star(self, c + Vector2(-34, -20 + sin(a * 4) * 8), 22, Color("facc15"), 4)
+			draw_circle(c + Vector2(30, -10), 20, Color("facc15"))
+			Toon.text(self, "$", c + Vector2(30, 0), 24, Color("a16207"), 0)
 		"race":
 			Toon.mascot(self, c + Vector2(sin(a * 2) * 20, -abs(sin(a * 12)) * 10), 36, Toon.PLAYER[4], t, 1.0, Vector2(1, 0), 3)
 

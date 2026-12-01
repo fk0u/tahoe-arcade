@@ -14,6 +14,8 @@ const GAMES = [
 	{"id": "cards", "name": "Kartu Warna", "tag": "Party · kartu", "desc": "Samakan warna atau simbol, lempar kartu aksi, habiskan kartu duluan.", "color": Color("ef4444")},
 	{"id": "chess", "name": "Catur", "tag": "2 pemain · papan", "desc": "Catur lengkap: rokade, en passant, promosi. Lawan teman atau AI.", "color": Color("a16207")},
 	{"id": "tycoon", "name": "Juragan Dunia", "tag": "Party · papan", "desc": "Beli Jakarta sampai New York. Tarik sewa, bangun kota, jadi terkaya.", "color": Color("16a34a")},
+	{"id": "shooter", "name": "Tembak Seru", "tag": "Party · shooter", "desc": "Arena tembak-tembakan: ambil Shotgun, Laser, Roket. Paling banyak KO menang.", "color": Color("e11d48")},
+	{"id": "arcade", "name": "Arcade Kilat", "tag": "Party · arcade", "desc": "Tangkap bintang, hindari meteor, rebut koin. Tiga ronde kilat.", "color": Color("8b5cf6")},
 	{"id": "drift", "name": "Tahoe Drift", "tag": "Solo · remote TV", "desc": "Salip mobil di jalan raya, ambil koin, pakai nitro.", "color": Color("f97316")},
 ]
 
@@ -229,6 +231,12 @@ func _icon(ci: CanvasItem, id: String, c: Vector2, s: float) -> void:
 		"tycoon":
 			Toon.panel(ci, Rect2(c - Vector2(s * 0.6, s * 0.4), Vector2(s * 1.2, s * 0.8)), Color("22c55e"), 10, 4, 0)
 			Toon.text(ci, "$", c + Vector2(0, s * 0.25), int(s * 0.8), Color("facc15"), 0, 6)
+		"shooter":
+			Toon.mascot(ci, c + Vector2(-s * 0.25, 0), s * 0.4, Toon.PLAYER[1], t, 1.0, Vector2(1, 0), 3)
+			ci.draw_line(c + Vector2(0, -s * 0.1), c + Vector2(s * 0.7, -s * 0.1), Toon.INK, s * 0.18)
+		"arcade":
+			Toon.star(ci, c + Vector2(-s * 0.3, -s * 0.1), s * 0.35, Color("facc15"), 4)
+			ci.draw_circle(c + Vector2(s * 0.35, s * 0.1), s * 0.28, Color("facc15"))
 		"football":
 			ci.draw_circle(c, s * 0.62, Toon.INK)
 			ci.draw_circle(c, s * 0.55, Color.white)

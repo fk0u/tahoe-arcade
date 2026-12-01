@@ -7,6 +7,7 @@ var field = Rect2(110, 150, 1700, 820)
 var bodies = {}           # pid -> body
 var drive = 3500.0
 var grip = 8.0
+var collide = true       # false: bodies pass through each other
 var walls = true          # false: bodies can leave the field (brawl: falling off is a KO)
 
 func new_body(p, pos: Vector2) -> Dictionary:
@@ -65,6 +66,7 @@ func _step(dt: float) -> void:
 				b.vel.y *= -0.4
 				b.pos.y = clamp(b.pos.y, lo.y, hi.y)
 	for i in list.size():
+		if not collide: break
 		for j in range(i + 1, list.size()):
 			var a = list[i]
 			var b = list[j]

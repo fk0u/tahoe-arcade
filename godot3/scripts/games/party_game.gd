@@ -114,7 +114,7 @@ func _draw_all() -> void:
 		Toon.panel(self, Rect2(60, 34, Toon.text_width(title.to_upper(), 34) + 60, 66), accent, 33, 6, 6)
 		Toon.text(self, title.to_upper(), Vector2(90, 80), 34, Toon.INK, -1)
 		if rounds > 1:
-			Toon.text(self, "%s/%d" % [round_label(), rounds], Vector2(1860, 80), 34, Color.white, 1, 8)
+			Toon.text(self, "Ronde %d/%d" % [round_no, rounds], Vector2(1860, 80), 34, Color.white, 1, 8)
 		# scoreboard
 		var x = 70.0
 		for p in Party.online():
