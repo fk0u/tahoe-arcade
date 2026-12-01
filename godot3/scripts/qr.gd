@@ -41,9 +41,11 @@ static func encode(text: String) -> Array:
 	var mod = []
 	var fn = []
 	for y in size:
-		var r = []; var f = []
+		var r = []
+		var f = []
 		for x in size:
-			r.append(false); f.append(false)
+			r.append(false)
+			f.append(false)
 		mod.append(r); fn.append(f)
 	for i in size:
 		_mark(mod, fn, 6, i, i % 2 == 0)
@@ -51,7 +53,8 @@ static func encode(text: String) -> Array:
 	for c in [Vector2(3, 3), Vector2(size - 4, 3), Vector2(3, size - 4)]:
 		for dy in range(-4, 5):
 			for dx in range(-4, 5):
-				var x = int(c.x) + dx; var y = int(c.y) + dy
+				var x = int(c.x) + dx
+				var y = int(c.y) + dy
 				if x >= 0 and x < size and y >= 0 and y < size:
 					var d = int(max(abs(dx), abs(dy)))
 					_mark(mod, fn, x, y, d != 2 and d != 4)

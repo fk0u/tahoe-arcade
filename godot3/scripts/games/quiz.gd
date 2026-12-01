@@ -131,7 +131,8 @@ func draw_stage() -> void:
 				for p in Party.online():
 					var a = answers.get(p.pid)
 					if a != null and a[0] == i:
-						Toon.buddy(self, Vector2(r.end.x - 40 - k * 50, r.position.y + 8), 20, p.color, t); k += 1
+						Toon.buddy(self, Vector2(r.end.x - 40 - k * 50, r.position.y + 8), 20, p.color, t)
+						k += 1
 	# timer ring
 	if state == S.PLAY:
 		var left = max(0.0, LIMIT - state_t)

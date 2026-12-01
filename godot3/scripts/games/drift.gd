@@ -77,11 +77,15 @@ func tick(dt: float) -> void:
 		if not c.passed and c.pos.y > car.y + 120:
 			c.passed = true
 			if abs(c.pos.x - car.x) < 150:
-				combo += 1; score += 50 * combo
+				combo += 1
+				score += 50 * combo
 				main.floater("NYARIS! x%d" % combo, car + Vector2(0, -150), Color("facc15"), 40)
 				Sfx.play("coin", 1.0 + combo * 0.05)
 		if hurt <= 0 and abs(c.pos.x - car.x) < 88 and abs(c.pos.y - car.y) < 140:
-			hurt = 1.5; lives -= 1; combo = 0; speed *= 0.5
+			hurt = 1.5
+			lives -= 1
+			combo = 0
+			speed *= 0.5
 			main.feedback(main.Tier.LARGE, (c.pos + car) / 2, Color("f97316")); Sfx.play("boom")
 			c.pos.y = 2000
 			if lives <= 0: _game_over()
@@ -89,7 +93,9 @@ func tick(dt: float) -> void:
 	for c in coins:
 		c.pos.y += speed * dt
 		if c.pos.distance_to(car) < 100:
-			c.pos.y = 2000; score += 100; nitro = min(1.0, nitro + 0.2)
+			c.pos.y = 2000
+			score += 100
+			nitro = min(1.0, nitro + 0.2)
 			main.feedback(main.Tier.SMALL, car + Vector2(0, -60), Color("facc15")); Sfx.play("coin", 1.2)
 			main.floater("+100", car + Vector2(0, -120), Color("facc15"), 40)
 	coins = _onscreen(coins)
@@ -160,9 +166,11 @@ func _car(c: Vector2, col: Color, rot: float, mine: bool) -> void:
 		draw_rect(Rect2(sx * 56 - (10 if sx > 0 else 0), -70, 10, 40), Toon.INK)
 		draw_rect(Rect2(sx * 56 - (10 if sx > 0 else 0), 30, 10, 40), Toon.INK)
 	if mine:
-		draw_circle(Vector2(-30, -88), 9, Color("fef9c3")); draw_circle(Vector2(30, -88), 9, Color("fef9c3"))
+		draw_circle(Vector2(-30, -88), 9, Color("fef9c3"))
+		draw_circle(Vector2(30, -88), 9, Color("fef9c3"))
 	else:
-		draw_circle(Vector2(-30, 84), 8, Color("ef4444")); draw_circle(Vector2(30, 84), 8, Color("ef4444"))
+		draw_circle(Vector2(-30, 84), 8, Color("ef4444"))
+		draw_circle(Vector2(30, 84), 8, Color("ef4444"))
 	draw_set_transform(Vector2.ZERO, 0, Vector2.ONE)
 
 

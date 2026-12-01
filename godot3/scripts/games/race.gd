@@ -39,7 +39,8 @@ func msg(p, d: Dictionary) -> void:
 	var pos = _runner(p)
 	main.fx.burst(pos + Vector2(-40, 40), Color("facc15") if turbo else Color("e5e7eb"), 3 if turbo else 1, 220, 6)
 	if tp[1] == 9:
-		main.floater("TURBO!", pos + Vector2(0, -100), Color("facc15"), 44); Sfx.play("whoosh", 1.3)
+		main.floater("TURBO!", pos + Vector2(0, -100), Color("facc15"), 44)
+		Sfx.play("whoosh", 1.3)
 	elif tp[1] % 3 == 0:
 		Sfx.play("tick", 1.0 + steps[p.pid] / float(GOAL))
 	if steps[p.pid] >= GOAL:

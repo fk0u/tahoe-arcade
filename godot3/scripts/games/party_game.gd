@@ -72,7 +72,8 @@ func tick(dt: float) -> void:
 		S.INTRO:
 			var n = 3 - int(state_t)
 			if n != _last_count and n > 0:
-				_last_count = n; Sfx.play("tick", 1.0 + (3 - n) * 0.12)
+				_last_count = n
+				Sfx.play("tick", 1.0 + (3 - n) * 0.12)
 			if state_t >= 3.0:
 				Sfx.play("ok", 1.4)
 				set_state(S.PLAY)

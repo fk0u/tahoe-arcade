@@ -102,7 +102,8 @@ func _step(list: Array, dt: float) -> void:
 		b.push = null
 	for i in list.size():
 		for j in range(i + 1, list.size()):
-			var a = list[i]; var b = list[j]
+			var a = list[i]
+			var b = list[j]
 			if not a.alive or not b.alive: continue
 			var d: Vector2 = b.pos - a.pos
 			var dist = d.length()
@@ -127,7 +128,8 @@ func _step(list: Array, dt: float) -> void:
 					main.feedback(main.Tier.MEDIUM if rel > 800 else main.Tier.SMALL, hit, Color.white)
 					Sfx.play("hit", 0.9 if rel > 800 else 1.2)
 				elif rel > 150:
-					a.pop = max(a.pop, 0.12); b.pop = max(b.pop, 0.12)
+					a.pop = max(a.pop, 0.12)
+					b.pop = max(b.pop, 0.12)
 					Sfx.play("hit", 1.5)
 			if not charging:
 				# grip: hands on each other, so they cannot slide past; the pair turns instead of glancing off
@@ -140,8 +142,12 @@ func _step(list: Array, dt: float) -> void:
 				b.vel -= side * b.stick.dot(side) * DRIVE * dt * 0.4
 			# who is pushing whom: pressing the stick into the other buddy while touching
 			var pa = a.stick.dot(n); var pb = b.stick.dot(-n)
-			if pa > 0.3: a.push = b; b.pushed = 0.15
-			if pb > 0.3: b.push = a; a.pushed = 0.15
+			if pa > 0.3:
+				a.push = b
+				b.pushed = 0.15
+			if pb > 0.3:
+				b.push = a
+				a.pushed = 0.15
 	# feet dragging through the sand when shoved backwards
 	for b in list:
 		if b.alive and b.pushed > 0 and b.vel.length() > 70 and randf() < 0.35:

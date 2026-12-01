@@ -7,6 +7,10 @@ const GAMES = [
 	{"id": "reflex", "name": "Reaksi Kilat", "tag": "Party · refleks", "desc": "Tekan saat lampu hijau. Awas lampu jebakan!", "color": Color("22c55e")},
 	{"id": "sumo", "name": "Sumo Dorong", "tag": "Party · arena", "desc": "Dorong teman keluar ring yang makin menyempit.", "color": Color("f43f5e")},
 	{"id": "race", "name": "Balap Ketuk", "tag": "Party · balap", "desc": "Ketuk secepatnya, nyalakan turbo, juara di garis finis.", "color": Color("a855f7")},
+	{"id": "football", "name": "Sepak Bola", "tag": "Party · tim", "desc": "Dua tim berebut satu bola. Giring, tendang, cetak gol!", "color": Color("22c55e")},
+	{"id": "tank", "name": "Tank Buddy", "tag": "Party · tembak", "desc": "Tank mungil, peluru memantul di dinding. Tiga kena, hancur.", "color": Color("84cc16")},
+	{"id": "rally", "name": "Reli Mini", "tag": "Party · balap", "desc": "Mobil mini di sirkuit tanah. Ngepot di tikungan, tiga putaran.", "color": Color("f97316")},
+	{"id": "brawl", "name": "Adu Jotos", "tag": "Party · duel", "desc": "Pukul lawan sampai terlempar dari pulau melayang.", "color": Color("eab308")},
 	{"id": "drift", "name": "Tahoe Drift", "tag": "Solo · remote TV", "desc": "Salip mobil di jalan raya, ambil koin, pakai nitro.", "color": Color("f97316")},
 ]
 
@@ -111,7 +115,9 @@ func draw_static(ci: CanvasItem) -> void:
 	var line = ""; var y = r.position.y + 290
 	for w in g.desc.split(" "):
 		if Toon.text_width(line + w, 34) > 640:
-			Toon.text(ci, line, Vector2(x, y), 34, Color("cbd5e1"), -1); y += 48; line = ""
+			Toon.text(ci, line, Vector2(x, y), 34, Color("cbd5e1"), -1)
+			y += 48
+			line = ""
 		line += w + " "
 	Toon.text(ci, line, Vector2(x, y), 34, Color("cbd5e1"), -1)
 	for i in GAMES.size():
@@ -173,6 +179,8 @@ func _art(id: String, r: Rect2) -> void:
 				draw_rect(Rect2(c.x - 8, r.position.y + fmod(k * 90 + t * 600, r.size.y) - 40, 16, 50), Color("facc15"))
 			_car(self, c + Vector2(sin(t * 2) * 120, 120), Color("f97316"), sin(t * 2) * 0.2)
 			_car(self, c + Vector2(-140, fmod(t * 300, r.size.y + 200) - 300), Color("3b82f6"), 0)
+		_:
+			_icon(self, id, c + Vector2(0, 20), 200 + 10 * sin(t * 3))
 
 func _phone(c: Vector2, s: float) -> void:
 	Toon.panel(self, Rect2(c - Vector2(120, 60) * s, Vector2(240, 120) * s), Color("1e293b"), 22, 6, 6)
@@ -207,6 +215,21 @@ func _icon(ci: CanvasItem, id: String, c: Vector2, s: float) -> void:
 			ci.draw_line(c + Vector2(-s * 0.5, -s * 0.5), c + Vector2(-s * 0.5, s * 0.6), Toon.INK, 6)
 		"drift":
 			_car(ci, c + Vector2(0, 6), Color("f97316"), 0.3, s / 54.0 * 0.5)
+		"football":
+			ci.draw_circle(c, s * 0.62, Toon.INK)
+			ci.draw_circle(c, s * 0.55, Color.white)
+			for k in 3: ci.draw_circle(c + Vector2(cos(k * 2.1 + t), sin(k * 2.1 + t)) * s * 0.28, s * 0.14, Toon.INK)
+		"tank":
+			ci.draw_colored_polygon(Toon.rounded(Rect2(c - Vector2(s * 0.7, s * 0.3), Vector2(s * 1.4, s * 0.6)), s * 0.2), Color("365314"))
+			ci.draw_line(c, c + Vector2(s * 0.9, -s * 0.3), Toon.INK, s * 0.2)
+			Toon.mascot(ci, c + Vector2(0, -s * 0.55), s * 0.35, Toon.PLAYER[2], t)
+		"rally":
+			ci.draw_colored_polygon(Toon.rounded(Rect2(c - Vector2(s * 0.6, s * 0.28), Vector2(s * 1.2, s * 0.56)), s * 0.2), Color("f97316"))
+			Toon.mascot(ci, c + Vector2(0, -s * 0.5), s * 0.3, Toon.PLAYER[5], t)
+		"brawl":
+			Toon.mascot(ci, c + Vector2(-s * 0.4, 0), s * 0.38, Toon.PLAYER[3], t, 1.0, Vector2(1, 0), 3)
+			ci.draw_circle(c + Vector2(s * 0.1 + abs(sin(t * 6)) * s * 0.3, -s * 0.05), s * 0.16, Toon.PLAYER[3].lightened(0.2))
+			Toon.mascot(ci, c + Vector2(s * 0.55, 0), s * 0.38, Toon.PLAYER[4], t, 1.0, Vector2(-1, 0), 1)
 
 
 static func iclamp(v, a, b): return int(clamp(v, a, b))

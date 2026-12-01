@@ -8,6 +8,10 @@ const GAMES = [
 	{"id": "reflex", "name": "Reaksi Kilat", "desc": "Tekan saat lampu hijau", "color": Color("22c55e")},
 	{"id": "sumo", "name": "Sumo Dorong", "desc": "Dorong lawan keluar ring", "color": Color("f43f5e")},
 	{"id": "race", "name": "Balap Ketuk", "desc": "Ketuk secepatnya ke finis", "color": Color("a855f7")},
+	{"id": "football", "name": "Sepak Bola", "desc": "Dua tim, satu bola, cetak gol", "color": Color("22c55e")},
+	{"id": "tank", "name": "Tank Buddy", "desc": "Tembak, peluru memantul", "color": Color("84cc16")},
+	{"id": "rally", "name": "Reli Mini", "desc": "Ngepot 3 putaran sirkuit", "color": Color("f97316")},
+	{"id": "brawl", "name": "Adu Jotos", "desc": "Pukul lawan jatuh dari pulau", "color": Color("eab308")},
 ]
 
 var pick = 0
@@ -87,7 +91,8 @@ func _start() -> void:
 	Sfx.play("win")
 	Party.votes.clear()
 	for p in Party.players.values():
-		p.score = 0; p.streak = 0
+		p.score = 0
+		p.streak = 0
 	main.go(GAMES[pick].id)
 
 func _say(s: String) -> void:
@@ -103,7 +108,8 @@ func _layouts() -> void:
 		Party.send(p, {"v": "lobby", "games": games, "pick": GAMES[pick].id if p == lead else Party.votes.get(p.pid, ""), "lead": p == lead, "players": Party.online().size()})
 
 func _counts() -> Array:
-	var c = [0, 0, 0, 0]
+	var c = []
+	for _i in GAMES.size(): c.append(0)
 	for g in Party.votes.values():
 		var i = _index(g)
 		if i >= 0: c[i] += 1
@@ -146,16 +152,16 @@ func _draw() -> void:
 	var counts = _counts()
 	for i in GAMES.size():
 		var sel = i == pick
-		var r = Rect2(720 + (i % 2) * 560, 290 + (i / 2) * 210, 530, 180)
+		var r = Rect2(720 + (i % 4) * 282, 290 + (i / 4) * 200, 266, 184)
 		if sel: r = r.grow(6 + 3 * sin(t * 5))
 		var col: Color = GAMES[i].color
-		Toon.panel(self, r, col if sel else col.darkened(0.55), 30, 8 if sel else 5, 10)
-		_mini(GAMES[i].id, r.position + Vector2(90, 90), sel)
-		Toon.text(self, GAMES[i].name, r.position + Vector2(180, 85), 44, Color.white, -1, 10)
-		Toon.text(self, GAMES[i].desc, r.position + Vector2(180, 135), 28, Color(1, 1, 1, 0.85), -1, 6)
+		Toon.panel(self, r, col if sel else col.darkened(0.55), 26, 8 if sel else 5, 10)
+		_mini(GAMES[i].id, r.position + Vector2(r.size.x / 2, 72), sel)
+		Toon.text(self, GAMES[i].name, r.position + Vector2(r.size.x / 2, 150), 30, Color.white, 0, 8)
 		if counts[i] > 0:
-			Toon.panel(self, Rect2(r.end.x - 130, r.position.y - 18, 120, 46), Color.white, 23, 5, 0)
-			Toon.text(self, "%d suara" % counts[i], Vector2(r.end.x - 70, r.position.y + 15), 24, Toon.INK, 0)
+			Toon.panel(self, Rect2(r.end.x - 110, r.position.y - 16, 104, 40), Color.white, 20, 4, 0)
+			Toon.text(self, "%d suara" % counts[i], Vector2(r.end.x - 58, r.position.y + 12), 20, Toon.INK, 0)
+	Toon.text(self, GAMES[pick].desc, Vector2(1270, 712), 28, Color(1, 1, 1, 0.8), 0, 6)
 
 	# stage with players
 	var on = Party.leaderboard()
@@ -201,6 +207,20 @@ func _mini(id: String, c: Vector2, sel: bool) -> void:
 			Toon.blob(self, c, 70, 40, Color("d6b98c"), 5)
 			Toon.mascot(self, c + Vector2(-22 + sin(a * 3) * 8, -20), 24, Toon.PLAYER[1], t, 1.0, Vector2(1, 0), 3)
 			Toon.mascot(self, c + Vector2(22 + sin(a * 3) * 8, -20), 24, Toon.PLAYER[0], t, 1.0, Vector2(-1, 0), 3)
+		"football":
+			draw_circle(c, 34, Toon.INK); draw_circle(c, 30, Color.white)
+			for k in 3: draw_circle(c + Vector2(cos(a * 3 + k * 2.1), sin(a * 3 + k * 2.1)) * 15, 8, Toon.INK)
+		"tank":
+			draw_colored_polygon(Toon.rounded(Rect2(c - Vector2(50, 22), Vector2(100, 44)), 14), Color("365314"))
+			draw_line(c, c + Vector2(cos(a), sin(a) * 0.3 - 0.2) * 70, Toon.INK, 14)
+			Toon.mascot(self, c + Vector2(0, -40), 22, Toon.PLAYER[2], t)
+		"rally":
+			draw_colored_polygon(Toon.rounded(Rect2(c + Vector2(-40 + sin(a * 2) * 20, -18), Vector2(80, 40)), 14), Color("f97316"))
+			Toon.mascot(self, c + Vector2(sin(a * 2) * 20, -36), 18, Toon.PLAYER[5], t)
+		"brawl":
+			Toon.mascot(self, c + Vector2(-30, -10), 26, Toon.PLAYER[3], t, 1.0, Vector2(1, 0), 3)
+			draw_circle(c + Vector2(8 + abs(sin(a * 6)) * 20, -14), 12, Toon.PLAYER[3].lightened(0.2))
+			Toon.mascot(self, c + Vector2(40, -10), 26, Toon.PLAYER[4], t, 1.0, Vector2(-1, 0), 1)
 		"race":
 			Toon.mascot(self, c + Vector2(sin(a * 2) * 20, -abs(sin(a * 12)) * 10), 36, Toon.PLAYER[4], t, 1.0, Vector2(1, 0), 3)
 

@@ -28,9 +28,12 @@ func play_start() -> void:
 func play_tick(dt: float) -> void:
 	decoy = max(0.0, decoy - dt)
 	if not go and decoys_left > 0 and decoy <= 0 and state_t > 0.8 and state_t < go_time - 0.8 and randf() < dt * 0.9:
-		decoys_left -= 1; decoy = 0.45; Sfx.play("whoosh", 1.6)
+		decoys_left -= 1
+		decoy = 0.45
+		Sfx.play("whoosh", 1.6)
 	if not go and state_t >= go_time:
-		go = true; go_at = state_t
+		go = true
+		go_at = state_t
 		Sfx.play("ok", 1.6); main.fx.flash(Color("22c55e"), 0.25)
 	if go and state_t - go_at > 2.5:
 		set_state(S.REVEAL)
@@ -42,7 +45,8 @@ func msg(p, d: Dictionary) -> void:
 	jump[p.pid] = t
 	var pos = _spot(Party.online().find(p))
 	if not go:
-		fouls[p.pid] = true; p.score -= 1
+		fouls[p.pid] = true
+		p.score -= 1
 		Sfx.play("error")
 		main.feedback(main.Tier.SMALL, pos, Color("f43f5e"))
 		main.floater("%s -1" % p.name, pos + Vector2(0, -150), Color("fecaca"))
@@ -51,9 +55,11 @@ func msg(p, d: Dictionary) -> void:
 		var ms = int((state_t - go_at) * 1000)
 		order.append([p, ms])
 		if order.size() == 1:
-			main.feedback(main.Tier.LARGE, pos, p.color); Sfx.play("boom")
+			main.feedback(main.Tier.LARGE, pos, p.color)
+			Sfx.play("boom")
 		else:
-			main.feedback(main.Tier.SMALL, pos, p.color); Sfx.play("hit")
+			main.feedback(main.Tier.SMALL, pos, p.color)
+			Sfx.play("hit")
 		main.floater("%d ms" % ms, pos + Vector2(0, -160), Color.white)
 	var done = true
 	for o in Party.online():
@@ -118,7 +124,8 @@ func draw_stage() -> void:
 	if state == S.REVEAL:
 		var y = 640.0
 		for k in min(3, order.size()):
-			Toon.text(self, "%d. %s  %d ms" % [k + 1, order[k][0].name, order[k][1]], Vector2(960, y), 40, Color.white, 0, 8); y += 52
+			Toon.text(self, "%d. %s  %d ms" % [k + 1, order[k][0].name, order[k][1]], Vector2(960, y), 40, Color.white, 0, 8)
+			y += 52
 
 
 static func iclamp(v, a, b): return int(clamp(v, a, b))

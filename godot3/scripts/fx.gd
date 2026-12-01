@@ -41,7 +41,9 @@ func step(dt: float) -> void:
 	for p in parts:
 		p[2] -= dt
 		if p[2] > 0:
-			p[0] += p[1] * dt; p[1].y += 1000 * dt; p[1].x *= 0.985
+			p[0] += p[1] * dt
+			p[1].y += 1000 * dt
+			p[1].x *= 0.985
 			alive.append(p)
 	parts = alive
 	var r2 = []
@@ -51,7 +53,8 @@ func step(dt: float) -> void:
 	rings = r2
 	var f2 = []
 	for f in floats:
-		f[2] -= dt; f[1].y -= 110 * dt
+		f[2] -= dt
+		f[1].y -= 110 * dt
 		if f[2] > 0: f2.append(f)
 	floats = f2
 	flash_a = max(0.0, flash_a - 1.4 * dt)

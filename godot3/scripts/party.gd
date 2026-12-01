@@ -114,7 +114,8 @@ func leaderboard() -> Array:
 func forget_offline() -> void:
 	for pid in players.keys():
 		if not players[pid].online:
-			players.erase(pid); votes.erase(pid)
+			players.erase(pid)
+			votes.erase(pid)
 
 func _free_color() -> int:
 	for i in Toon.PLAYER.size():

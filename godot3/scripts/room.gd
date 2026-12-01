@@ -108,7 +108,8 @@ func _on_created(result: int, code_http: int, _h, body: PoolByteArray) -> void:
 	if result == HTTPRequest.RESULT_SUCCESS and code_http == 201:
 		o = parse_json(body.get_string_from_utf8())
 	if typeof(o) != TYPE_DICTIONARY:
-		_fail(); return
+		_fail()
+		return
 	code = o["code"]; key = o["key"]
 	emit_signal("room_ready", code, play_url())
 	_connect()
@@ -121,7 +122,8 @@ func _connect() -> void:
 	_http.close()
 	_http.read_chunk_size = 4096
 	if _http.connect_to_host(hp[0], port, tls, true) != OK:
-		_fail(); return
+		_fail()
+		return
 	_phase = 2
 
 func _fail() -> void:
@@ -161,9 +163,13 @@ func _net() -> void:
 			var st = _http.get_status()
 			if st == HTTPClient.STATUS_BODY:
 				if _http.get_response_code() == 404:
-					code = ""; _http.close(); _create(); return
+					code = ""
+					_http.close()
+					_create()
+					return
 				if _http.get_response_code() != 200:
-					_fail(); return
+					_fail()
+					return
 				_phase = 4; _buf = ""; _backoff = 1.0
 				_set_online(true)
 			elif st != HTTPClient.STATUS_REQUESTING:
@@ -171,7 +177,8 @@ func _net() -> void:
 		4:
 			_http.poll()
 			if _http.get_status() != HTTPClient.STATUS_BODY:
-				_fail(); return
+				_fail()
+				return
 			var chunk = _http.read_response_body_chunk()
 			if chunk.size() > 0:
 				_buf += chunk.get_string_from_utf8()

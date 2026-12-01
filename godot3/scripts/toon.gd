@@ -373,7 +373,8 @@ func _face(ci: CanvasItem, pos: Vector2, size: float, rx: float, ry: float, t: f
 		if mood == 3:
 			ci.draw_line(e + Vector2(-sx * size * 0.2, -size * 0.3), e + Vector2(sx * size * 0.12, -size * 0.2), INK, size * 0.07, true)
 	if eyes == 3 and mood != 2:
-		var l = Vector2(base.x - rx * 0.33, eye_y); var r = Vector2(base.x + rx * 0.33, eye_y)
+		var l = Vector2(base.x - rx * 0.33, eye_y)
+		var r = Vector2(base.x + rx * 0.33, eye_y)
 		ci.draw_line(l, r, INK, size * 0.07)
 		for e in [l, r]:
 			ci.draw_colored_polygon(rounded(Rect2(e.x - size * 0.2, e.y - size * 0.12, size * 0.4, size * 0.24), size * 0.1, 3), INK)
