@@ -20,14 +20,21 @@ static func font() -> Font:
 ## Text with a dark cartoon outline. align: -1 left, 0 centre, 1 right. y is the baseline.
 static func text(ci: CanvasItem, s: String, pos: Vector2, size: int, color: Color, align := 0, outline := 0, outline_color := INK) -> void:
 	var f = font()
-	var w = f.get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x
+	var w = text_width(s, size)
 	var x = pos.x - (w / 2.0 if align == 0 else (w if align == 1 else 0.0))
 	if outline > 0:
 		ci.draw_string_outline(f, Vector2(x, pos.y), s, HORIZONTAL_ALIGNMENT_LEFT, -1, size, outline, outline_color)
 	ci.draw_string(f, Vector2(x, pos.y), s, HORIZONTAL_ALIGNMENT_LEFT, -1, size, color)
 
+static var _widths := {}
+
+## Text widths are cached: the same labels are measured every frame.
 static func text_width(s: String, size: int) -> float:
-	return font().get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x
+	var k = s + "|" + str(size)
+	if not _widths.has(k):
+		if _widths.size() > 4000: _widths.clear()
+		_widths[k] = font().get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x
+	return _widths[k]
 
 static func rounded(r: Rect2, radius: float, steps := 6) -> PackedVector2Array:
 	var pts = PackedVector2Array()
@@ -53,11 +60,19 @@ static func panel(ci: CanvasItem, r: Rect2, color: Color, radius := 28.0, outlin
 		closed.append(pts[0])
 		ci.draw_polyline(closed, INK, outline, true)
 
-static func ellipse(center: Vector2, rx: float, ry: float, n := 40) -> PackedVector2Array:
+static var _unit := {}
+
+## Ellipse outline points. The unit circle per point count is computed once and reused every frame.
+static func ellipse(center: Vector2, rx: float, ry: float, n := 32) -> PackedVector2Array:
+	var u: PackedVector2Array = _unit.get(n, PackedVector2Array())
+	if u.is_empty():
+		for i in n:
+			u.append(Vector2(cos(TAU * i / n), sin(TAU * i / n)))
+		_unit[n] = u
 	var pts = PackedVector2Array()
+	pts.resize(n)
 	for i in n:
-		var a = TAU * i / n
-		pts.append(center + Vector2(cos(a) * rx, sin(a) * ry))
+		pts[i] = center + Vector2(u[i].x * rx, u[i].y * ry)
 	return pts
 
 static func blob(ci: CanvasItem, c: Vector2, rx: float, ry: float, color: Color, outline := 6.0) -> void:
@@ -70,14 +85,23 @@ static func blob(ci: CanvasItem, c: Vector2, rx: float, ry: float, color: Color,
 ## The Tahoe Buddy: a round jelly creature. squash > 1 is wide and flat; look is where the eyes point (-1..1);
 ## mood: 0 happy, 1 surprised, 2 dizzy, 3 determined.
 static func buddy(ci: CanvasItem, pos: Vector2, size: float, color: Color, t: float, squash := 1.0, look := Vector2.ZERO, mood := 0, blink_seed := 0.0) -> void:
-	var rx = size * squash
-	var ry = size / squash
+	var breathe = 1.0 + 0.035 * sin(t * 2.6 + blink_seed * 1.7)
+	var rx = size * squash * breathe
+	var ry = size / squash / breathe
 	var base = pos + Vector2(0, size - ry)
-	ci.draw_colored_polygon(ellipse(pos + Vector2(0, size * 0.98), size * 0.9 * squash, size * 0.22), Color(0, 0, 0, 0.3))
+	# soft two-step contact shadow
+	ci.draw_colored_polygon(ellipse(pos + Vector2(0, size * 0.98), size * 1.0 * squash, size * 0.26), Color(0, 0, 0, 0.14))
+	ci.draw_colored_polygon(ellipse(pos + Vector2(0, size * 0.98), size * 0.72 * squash, size * 0.18), Color(0, 0, 0, 0.22))
+	# little feet peeking out under the body
+	for sx in [-1, 1]:
+		blob(ci, pos + Vector2(sx * rx * 0.42, size * 0.9), size * 0.2, size * 0.12, color.darkened(0.25), max(3.0, size * 0.06))
 	# body with darker belly band and gloss
 	blob(ci, base, rx, ry, color, max(4.0, size * 0.09))
 	ci.draw_colored_polygon(ellipse(base + Vector2(0, ry * 0.45), rx * 0.7, ry * 0.35), color.darkened(0.15))
 	ci.draw_colored_polygon(ellipse(base + Vector2(-rx * 0.38, -ry * 0.45), rx * 0.22, ry * 0.14), Color(1, 1, 1, 0.55))
+	ci.draw_circle(base + Vector2(-rx * 0.12, -ry * 0.62), size * 0.05, Color(1, 1, 1, 0.7))
+	# rim light on the lower right edge
+	ci.draw_arc(base, rx * 0.86, 0.2, 1.3, 12, Color(1, 1, 1, 0.18), size * 0.07, true)
 	# eyes
 	var blink = fmod(t + blink_seed, 3.7) < 0.12
 	var eye_y = base.y - ry * 0.12
@@ -117,6 +141,10 @@ static func star(ci: CanvasItem, c: Vector2, r: float, color: Color, outline := 
 static func scenery(ci: CanvasItem, t: float, top: Color, bottom: Color, hill_a: Color, hill_b: Color) -> void:
 	var sky = PackedVector2Array([Vector2(0, 0), Vector2(1920, 0), Vector2(1920, 1080), Vector2(0, 1080)])
 	ci.draw_polygon(sky, PackedColorArray([top, top, bottom, bottom]))
+	for i in 18:
+		var tw = 0.5 + 0.5 * sin(t * (1.3 + i * 0.17) + i * 2.1)
+		var sp = Vector2(fmod(i * 467.0, 1920.0), 40.0 + fmod(i * 131.0, 420.0))
+		ci.draw_circle(sp, 2.0 + 2.5 * tw, Color(1, 1, 1, 0.12 + 0.3 * tw))
 	for i in 7:
 		var x = fmod(i * 340.0 + t * (14 + i * 3), 2300.0) - 200
 		var y = 120.0 + (i * 97) % 260

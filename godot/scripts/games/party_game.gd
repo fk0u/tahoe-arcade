@@ -77,6 +77,7 @@ func tick(dt: float) -> void:
 
 func _draw() -> void:
 	draw_stage()
+	_go_banner()
 	# header
 	Toon.panel(self, Rect2(60, 34, Toon.text_width(title.to_upper(), 34) + 60, 66), accent, 33, 6, 6)
 	Toon.text(self, title.to_upper(), Vector2(90, 80), 34, Toon.INK, -1)
@@ -104,3 +105,13 @@ func _draw() -> void:
 		Toon.text(self, str(max(1, n)), Vector2(960, 640 + 50 * s), int(150 * s), Color.WHITE, 0, 14)
 
 func shown_score(p) -> int: return p.score
+
+func _go_banner() -> void:
+	if state != S.PLAY or state_t > 0.9: return
+	var u = state_t / 0.9
+	var s = 0.6 + 0.6 * min(1.0, u * 4.0) - 0.2 * min(1.0, u * 4.0) * (1.0 - u)
+	var a = 1.0 if u < 0.7 else (1.0 - (u - 0.7) / 0.3)
+	draw_set_transform(Vector2(960, 540), -0.06, Vector2(s, s))
+	Toon.panel(self, Rect2(-300, -90, 600, 180), Color(accent, a), 60, 10, 14)
+	Toon.text(self, "MULAI!", Vector2(0, 45), 120, Color(1, 1, 1, a), 0, 16, Color(Toon.INK, a))
+	draw_set_transform(Vector2.ZERO, 0, Vector2.ONE)

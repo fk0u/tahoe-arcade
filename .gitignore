@@ -6,3 +6,4 @@ keystore.properties
 *.jks
 *.apk
 .DS_Store
+godot3/.import/

@@ -1,0 +1,44 @@
+; Engine configuration file.
+; It's best edited using the editor UI and not directly,
+; since the parameters that go here are not all obvious.
+;
+; Format:
+;   [section] ; section goes between []
+;   param=value ; assign values to parameters
+
+config_version=4
+
+[application]
+
+config/name="Tahoe Arcade"
+run/main_scene="res://main.tscn"
+boot_splash/show_image=false
+boot_splash/bg_color=Color( 0.043, 0.07, 0.125, 1 )
+config/icon="res://icon.svg"
+
+[autoload]
+
+Toon="*res://scripts/toon.gd"
+Sfx="*res://scripts/sfx.gd"
+Room="*res://scripts/room.gd"
+Party="*res://scripts/party.gd"
+
+[debug]
+
+settings/fps/force_fps=60
+
+[display]
+
+window/size/width=1920
+window/size/height=1080
+window/handheld/orientation="sensor_landscape"
+window/stretch/mode="2d"
+window/stretch/aspect="expand"
+
+[rendering]
+
+quality/driver/driver_name="GLES2"
+quality/driver/fallback_to_gles2=true
+vram_compression/import_etc=true
+environment/default_clear_color=Color( 0.043, 0.07, 0.125, 1 )
+quality/2d/use_pixel_snap=false

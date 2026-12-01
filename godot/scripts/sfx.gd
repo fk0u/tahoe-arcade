@@ -15,6 +15,9 @@ func _ready() -> void:
 		_players.append(p)
 
 ## kind: "blip", "ok", "hit", "boom", "win", "tick", "error", "whoosh", "coin"
+func prewarm(kind: String) -> void:
+	if not _cache.has(kind): _cache[kind] = _make(kind)
+
 func play(kind: String, pitch := 1.0) -> void:
 	if not _cache.has(kind):
 		_cache[kind] = _make(kind)
