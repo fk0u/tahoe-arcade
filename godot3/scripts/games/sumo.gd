@@ -112,10 +112,11 @@ func _step(list: Array, dt: float) -> void:
 			var overlap = R * 2 - dist
 			a.pos -= n * overlap * 0.5; b.pos += n * overlap * 0.5
 			var rel: float = (a.vel - b.vel).dot(n)
+			# only a charge (dashed in the last half second) bounces; walking into someone is a clinch
+			var charging = t - a.dash_at < 0.5 or t - b.dash_at < 0.5
 			if rel > 0:
-				# slow contact is a shove (low bounce, the bodies move together); a charge is a hit (bouncy knockback)
-				var hard = rel > 480
-				var e = 0.95 if hard else 0.12
+				var hard = charging and rel > 480
+				var e = 0.9 if hard else 0.0
 				var imp = rel * (1.0 + e) / 2.0
 				a.vel -= n * imp; b.vel += n * imp
 				if hard:
@@ -125,6 +126,18 @@ func _step(list: Array, dt: float) -> void:
 					var hit: Vector2 = _screen((a.pos + b.pos) / 2) + Vector2(0, -R * 0.6)
 					main.feedback(main.Tier.MEDIUM if rel > 800 else main.Tier.SMALL, hit, Color.white)
 					Sfx.play("hit", 0.9 if rel > 800 else 1.2)
+				elif rel > 150:
+					a.pop = max(a.pop, 0.12); b.pop = max(b.pop, 0.12)
+					Sfx.play("hit", 1.5)
+			if not charging:
+				# grip: hands on each other, so they cannot slide past; the pair turns instead of glancing off
+				var side = n.tangent()
+				var slip: float = (a.vel - b.vel).dot(side)
+				var g = slip * 0.5 * min(1.0, dt * 30.0)
+				a.vel -= side * g; b.vel += side * g
+				# a gripped buddy cannot simply walk around the other: most of the sideways effort is held back
+				a.vel -= side * a.stick.dot(side) * DRIVE * dt * 0.4
+				b.vel -= side * b.stick.dot(side) * DRIVE * dt * 0.4
 			# who is pushing whom: pressing the stick into the other buddy while touching
 			var pa = a.stick.dot(n); var pb = b.stick.dot(-n)
 			if pa > 0.3: a.push = b; b.pushed = 0.15
@@ -194,7 +207,7 @@ func _wrestler(b) -> void:
 	if b.pushed > 0: squash += 0.08
 	var hop = sin(b.hop / 0.18 * PI) * 26.0 if b.hop > 0 else 0.0
 	var wob = sin(t * 22) * 0.12 * b.teeter
-	var ang = clamp(b.lean.x * 0.32, -0.38, 0.38) + wob
+	var ang = clamp(b.lean.x * 0.5, -0.5, 0.5) + wob
 	var dir = b.push.pos - b.pos if b.push != null else b.face * R
 	var mood = 2 if b.stun > 0 else (3 if b.push != null or b.wind > 0 else (1 if b.pushed > 0 or b.teeter > 0.4 else 0))
 	var look: Vector2 = dir.normalized()

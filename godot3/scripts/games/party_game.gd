@@ -122,8 +122,8 @@ func _draw_all() -> void:
 func shown_score(p) -> int: return p.score
 
 func _go_banner() -> void:
-	if state != S.PLAY or state_t > 0.9: return
-	var u = state_t / 0.9
+	if state != S.PLAY or state_t > 0.6: return
+	var u = state_t / 0.6
 	var s = 0.6 + 0.6 * min(1.0, u * 4.0) - 0.2 * min(1.0, u * 4.0) * (1.0 - u)
 	var a = 1.0 if u < 0.7 else (1.0 - (u - 0.7) / 0.3)
 	draw_set_transform(Vector2(960, 540), -0.06, Vector2(s, s))
