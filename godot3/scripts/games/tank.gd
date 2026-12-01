@@ -6,6 +6,13 @@ extends "res://scripts/games/arena.gd"
 var shells = []    # {pos, vel, owner, bounces, life}
 var crates = []    # Rect2
 var marks = []     # [pos, age] scorch marks
+const MAPS = [
+	{"name": "Gurun", "bg": Color("3f3a2e"), "ground": Color("d6b98c"), "crate": Color("b45309"), "layout": [Rect2(560, 330, 110, 110), Rect2(1250, 330, 110, 110), Rect2(560, 690, 110, 110), Rect2(1250, 690, 110, 110), Rect2(905, 515, 110, 110)]},
+	{"name": "Kota Tua", "bg": Color("1f2937"), "ground": Color("9ca3af"), "crate": Color("7f1d1d"), "layout": [Rect2(400, 300, 260, 90), Rect2(1260, 300, 260, 90), Rect2(400, 750, 260, 90), Rect2(1260, 750, 260, 90), Rect2(910, 420, 100, 300)]},
+	{"name": "Hutan", "bg": Color("14532d"), "ground": Color("4d7c0f"), "crate": Color("713f12"), "layout": [Rect2(600, 250, 90, 90), Rect2(820, 600, 90, 90), Rect2(1100, 380, 90, 90), Rect2(1300, 720, 90, 90), Rect2(450, 720, 90, 90), Rect2(1500, 300, 90, 90), Rect2(980, 820, 90, 90)]},
+	{"name": "Salju", "bg": Color("1e3a5f"), "ground": Color("e2e8f0"), "crate": Color("0369a1"), "layout": [Rect2(700, 470, 520, 70), Rect2(700, 600, 520, 70)]},
+]
+var map = MAPS[0]
 
 func get_id() -> String: return "tank"
 
@@ -17,11 +24,12 @@ func setup() -> void:
 
 func round_start() -> void:
 	shells.clear(); marks.clear()
+	map = MAPS[randi() % MAPS.size()]; map_name = map.name
 	spawn_ring(330)
 	for b in bodies.values():
 		b.face = (Toon.center(field) - b.pos).normalized()
 		b.hp = 3
-	crates = [Rect2(560, 330, 110, 110), Rect2(1250, 330, 110, 110), Rect2(560, 690, 110, 110), Rect2(1250, 690, 110, 110), Rect2(905, 515, 110, 110)]
+	crates = map.layout.duplicate()
 
 func play_start() -> void:
 	Party.send_all({"v": "pad", "buttons": [{"id": "a", "label": "TEMBAK"}]})
@@ -118,17 +126,17 @@ func reveal_start() -> void:
 		Party.send(b.p, Party.result(0, "Menang ronde!" if b.p == winner else "Ronde selesai", "+3 poin" if b.p == winner else "", 200 if b.p == winner else 0))
 
 func draw_stage() -> void:
-	draw_rect(Rect2(0, 0, 1920, 1080), Color("3f3a2e"))
-	draw_rect(field, Color("a3a07a"))
+	draw_rect(Rect2(0, 0, 1920, 1080), map.bg)
+	draw_rect(field, map.ground)
 	for i in 14:   # tire tracks and patches on the dirt
 		Toon.oval(self, Vector2(field.position.x + fmod(i * 397.0, field.size.x), field.position.y + fmod(i * 233.0, field.size.y)), 90, 40, Color(0, 0, 0, 0.05))
 	draw_rect(field, Toon.INK, false, 10)
 	for m in marks:
 		Toon.oval(self, m[0], 46, 24, Color(0.1, 0.08, 0.05, 0.35 * max(0.0, 1.0 - m[1] / 20.0)))
 	for r in crates:
-		Toon.panel(self, r, Color("b45309"), 12, 6, 8)
-		draw_line(r.position + Vector2(14, 14), r.end - Vector2(14, 14), Color("78350f"), 8)
-		draw_line(Vector2(r.end.x - 14, r.position.y + 14), Vector2(r.position.x + 14, r.end.y - 14), Color("78350f"), 8)
+		Toon.panel(self, r, map.crate, 12, 6, 8)
+		draw_line(r.position + Vector2(14, 14), r.end - Vector2(14, 14), map.crate.darkened(0.4), 8)
+		draw_line(Vector2(r.end.x - 14, r.position.y + 14), Vector2(r.position.x + 14, r.end.y - 14), map.crate.darkened(0.4), 8)
 	for b in draw_order():
 		_tank(b)
 	for s in shells:

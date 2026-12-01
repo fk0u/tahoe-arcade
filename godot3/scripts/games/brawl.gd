@@ -9,6 +9,13 @@ var island = Vector2(720, 340)    # radii of the island ellipse
 var dmg = {}                       # pid -> damage %
 var falling = []                   # [body, t]
 var guard = {}                     # pid -> holding guard
+const MAPS = [
+	{"name": "Pulau Awan", "sky": [Color("38bdf8"), Color("e0f2fe")], "top": Color("4ade80"), "lit": Color("86efac"), "rock": Color("78716c"), "r": Vector2(720, 340)},
+	{"name": "Pulau Senja", "sky": [Color("7c3aed"), Color("fb923c")], "top": Color("f59e0b"), "lit": Color("fcd34d"), "rock": Color("57534e"), "r": Vector2(640, 300)},
+	{"name": "Batu Es", "sky": [Color("0f172a"), Color("1e40af")], "top": Color("bae6fd"), "lit": Color("e0f2fe"), "rock": Color("475569"), "r": Vector2(780, 260)},
+	{"name": "Pulau Mungil", "sky": [Color("0ea5e9"), Color("fde68a")], "top": Color("22c55e"), "lit": Color("4ade80"), "rock": Color("92400e"), "r": Vector2(520, 290)},
+]
+var map = MAPS[0]
 
 func get_id() -> String: return "brawl"
 
@@ -19,6 +26,7 @@ func setup() -> void:
 
 func round_start() -> void:
 	dmg.clear(); falling.clear(); guard.clear()
+	map = MAPS[randi() % MAPS.size()]; map_name = map.name; island = map.r
 	bodies.clear()
 	var on = Party.online()
 	for i in on.size():
@@ -102,7 +110,7 @@ func reveal_start() -> void:
 		Party.send(b.p, Party.result(0, "Menang ronde!" if b.p == winner else "Ronde selesai", "+3 poin" if b.p == winner else "", 200 if b.p == winner else 0))
 
 func draw_stage() -> void:
-	draw_polygon(PoolVector2Array([Vector2(0, 0), Vector2(1920, 0), Vector2(1920, 1080), Vector2(0, 1080)]), PoolColorArray([Color("38bdf8"), Color("38bdf8"), Color("e0f2fe"), Color("e0f2fe")]))
+	draw_polygon(PoolVector2Array([Vector2(0, 0), Vector2(1920, 0), Vector2(1920, 1080), Vector2(0, 1080)]), PoolColorArray([map.sky[0], map.sky[0], map.sky[1], map.sky[1]]))
 	for i in 8:
 		var x = fmod(i * 330.0 + t * (20 + i * 4), 2300.0) - 200
 		Toon.oval(self, Vector2(x, 900 + (i % 3) * 50), 160, 50, Color(1, 1, 1, 0.8))
@@ -111,9 +119,9 @@ func draw_stage() -> void:
 		var k = clamp(1.0 - f[1] / 1.2, 0.0, 1.0)
 		if k > 0.15: Toon.buddy(self, f[0].pos + Vector2(0, f[1] * f[1] * 900), BR * k, f[0].p.color, t, 1.0, Vector2.ZERO, 1)
 	# island: rock underside, grass top
-	Toon.blob(self, center + Vector2(0, 70), island.x * 0.92, island.y * 0.9, Color("78716c"), 8)
-	Toon.blob(self, center, island.x, island.y, Color("4ade80"), 8)
-	Toon.oval(self, center + Vector2(0, -island.y * 0.15), island.x * 0.85, island.y * 0.7, Color("86efac"))
+	Toon.blob(self, center + Vector2(0, 70), island.x * 0.92, island.y * 0.9, map.rock, 8)
+	Toon.blob(self, center, island.x, island.y, map.top, 8)
+	Toon.oval(self, center + Vector2(0, -island.y * 0.15), island.x * 0.85, island.y * 0.7, map.lit)
 	for b in draw_order():
 		var reach = Vector2.ZERO
 		if b.act > 0.12: reach = -b.face * BR * 0.4          # wind-up: fist pulled back

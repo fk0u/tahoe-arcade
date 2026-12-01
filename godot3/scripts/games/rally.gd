@@ -12,6 +12,12 @@ var order = []                  # finished players in order
 var skid = []                   # [pos, age]
 var lens = []                   # cumulative length at each path point
 var total = 0.0
+const TRACKS = [
+	{"name": "Sirkuit Sentul", "grass": Color("4d7c0f"), "dirt": Color("c8a879"), "pts": [Vector2(420, 300), Vector2(1000, 260), Vector2(1500, 300), Vector2(1720, 520), Vector2(1560, 820), Vector2(1200, 880), Vector2(1000, 650), Vector2(760, 640), Vector2(560, 880), Vector2(260, 800), Vector2(200, 520)]},
+	{"name": "Gurun Merah", "grass": Color("9a3412"), "dirt": Color("fdba74"), "pts": [Vector2(300, 250), Vector2(900, 220), Vector2(1100, 480), Vector2(1450, 230), Vector2(1700, 420), Vector2(1650, 850), Vector2(1100, 860), Vector2(800, 620), Vector2(500, 880), Vector2(220, 640)]},
+	{"name": "Jalur Salju", "grass": Color("cbd5e1"), "dirt": Color("94a3b8"), "pts": [Vector2(260, 540), Vector2(500, 230), Vector2(960, 420), Vector2(1420, 230), Vector2(1680, 540), Vector2(1420, 860), Vector2(960, 660), Vector2(500, 860)]},
+]
+var map = TRACKS[0]
 
 func get_id() -> String: return "rally"
 func round_label() -> String: return "Siap di garis start"
@@ -19,8 +25,8 @@ func round_label() -> String: return "Siap di garis start"
 func setup() -> void:
 	title = "Reli Mini"; accent = Color("f97316"); rounds = 1
 	how_to = "Arahkan stik ke tujuan, dorong jauh = gas. Ngepot di tikungan, jangan keluar ke rumput!"
-	var pts = [Vector2(420, 300), Vector2(1000, 260), Vector2(1500, 300), Vector2(1720, 520), Vector2(1560, 820), Vector2(1200, 880),
-		Vector2(1000, 650), Vector2(760, 640), Vector2(560, 880), Vector2(260, 800), Vector2(200, 520)]
+	map = TRACKS[randi() % TRACKS.size()]; map_name = map.name
+	var pts = map.pts
 	path = PoolVector2Array()
 	for i in pts.size():   # smooth the corners (Chaikin, two passes)
 		path.append(pts[i])
@@ -157,14 +163,14 @@ func reveal_start() -> void:
 		if not c.done: Party.send(c.p, Party.result(0, "Waktu habis", ""))
 
 func draw_stage() -> void:
-	draw_rect(Rect2(0, 0, 1920, 1080), Color("4d7c0f"))
+	draw_rect(Rect2(0, 0, 1920, 1080), map.grass)
 	draw_rect(Rect2(30, 40, 1860, 1000), Color("ca8a04"), false, 14)
 	for i in 30:
 		Toon.oval(self, Vector2(fmod(i * 613.0, 1920.0), fmod(i * 337.0, 1080.0)), 60, 26, Color(0, 0, 0, 0.06))
 	var loop = PoolVector2Array(path); loop.append(path[0])
 	draw_polyline(loop, Toon.INK, TRACK_W + 16, true)
 	draw_polyline(loop, Color("f8fafc"), TRACK_W + 6, true)
-	draw_polyline(loop, Color("c8a879"), TRACK_W - 8, true)
+	draw_polyline(loop, map.dirt, TRACK_W - 8, true)
 	for i in path.size():   # kerb blocks on the outside
 		if i % 2 == 0: draw_circle(path[i], 6, Color(0, 0, 0, 0.08))
 	# start / finish line

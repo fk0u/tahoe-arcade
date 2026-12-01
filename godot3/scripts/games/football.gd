@@ -12,6 +12,13 @@ var last_touch = null
 var flash_t = 0.0
 var flash_team = 0
 var _stuck = 0.0
+const MAPS = [
+	{"name": "Stadion GBK", "bg": Color("14532d"), "a": Color("16a34a"), "b": Color("15803d"), "line": Color(1, 1, 1, 0.85), "posts": []},
+	{"name": "Pantai Senggigi", "bg": Color("0284c7"), "a": Color("fde68a"), "b": Color("fcd34d"), "line": Color(1, 1, 1, 0.9), "posts": [Vector2(700, 380), Vector2(1220, 760)]},
+	{"name": "Atap Gedung", "bg": Color("1e293b"), "a": Color("475569"), "b": Color("3f4b5f"), "line": Color("facc15"), "posts": [Vector2(960, 330), Vector2(960, 810)]},
+	{"name": "Lapangan Kampung", "bg": Color("365314"), "a": Color("65a30d"), "b": Color("4d7c0f"), "line": Color(1, 1, 1, 0.7), "posts": [Vector2(560, 570), Vector2(1360, 570)]},
+]
+var map = MAPS[0]
 const TEAM_COL = [Color("38bdf8"), Color("f43f5e")]
 
 func get_id() -> String: return "football"
@@ -24,6 +31,7 @@ func setup() -> void:
 
 func round_start() -> void:
 	goals = [0, 0]; team.clear()
+	map = MAPS[randi() % MAPS.size()]; map_name = map.name
 	var on = Party.online()
 	for i in on.size(): team[on[i].pid] = i % 2
 	_kickoff()
@@ -66,6 +74,7 @@ func play_tick(dt: float) -> void:
 			else: _kickoff()
 		return
 	step_bodies(dt)
+	_posts_collide()
 	# ball: rolls with friction, hops when kicked, dribbled by bodies running into it
 	ball.pos += ball.vel * dt
 	ball.vel *= exp(-(0.9 if ball.z > 0 else 1.6) * dt)
@@ -129,11 +138,11 @@ func reveal_start() -> void:
 	if win >= 0: Sfx.play("win")
 
 func draw_stage() -> void:
-	draw_rect(Rect2(0, 0, 1920, 1080), Color("14532d"))
+	draw_rect(Rect2(0, 0, 1920, 1080), map.bg)
 	for i in 12:   # mowed stripes
-		draw_rect(Rect2(field.position.x + i * field.size.x / 12, field.position.y, field.size.x / 12, field.size.y), Color("16a34a") if i % 2 == 0 else Color("15803d"))
+		draw_rect(Rect2(field.position.x + i * field.size.x / 12, field.position.y, field.size.x / 12, field.size.y), map.a if i % 2 == 0 else map.b)
 	var c = Toon.center(field)
-	var w = Color(1, 1, 1, 0.85)
+	var w: Color = map.line
 	draw_rect(field, w, false, 6)
 	draw_line(Vector2(c.x, field.position.y), Vector2(c.x, field.end.y), w, 6)
 	draw_arc(c, 130, 0, TAU, 48, w, 6, true)
@@ -163,6 +172,7 @@ func draw_stage() -> void:
 		if b.act > 0: reach = b.face * BR * 1.3
 		draw_body(b, reach)
 	if not drawn_ball: _ball()
+	for q in map.posts: _post(q)
 	if flash_t > 0:
 		var s = "GOL!"
 		Toon.panel(self, Rect2(660, 420, 600, 170), TEAM_COL[flash_team], 60, 10, 14)
@@ -194,3 +204,23 @@ func bot_wants_action(b, _d: Vector2) -> bool:
 	var goal = Vector2(field.end.x, Toon.center(field).y) if tm == 0 else Vector2(field.position.x, Toon.center(field).y)
 	var to_ball = ball.pos - b.pos
 	return to_ball.length() < BR + BALL_R + 30 and to_ball.normalized().dot((goal - ball.pos).normalized()) > 0.6 and randf() < 0.5
+
+## Obstacles on some maps: a palm, a chimney, a tree. Players and the ball bounce off them.
+func _post(q: Vector2) -> void:
+	Toon.oval(self, q + Vector2(0, 30), 46, 16, Color(0, 0, 0, 0.3))
+	draw_circle(q, 34, Toon.INK)
+	draw_circle(q, 28, map.b.darkened(0.45))
+	draw_circle(q + Vector2(-8, -8), 10, Color(1, 1, 1, 0.25))
+
+func _posts_collide() -> void:
+	for q in map.posts:
+		for b in alive_bodies():
+			var d: Vector2 = b.pos - q
+			if d.length() < BR + 34 and d.length() > 0.01:
+				b.pos = q + d.normalized() * (BR + 34)
+				b.vel -= d.normalized() * min(0.0, b.vel.dot(d.normalized()))
+		var e: Vector2 = ball.pos - q
+		if e.length() < BALL_R + 34 and e.length() > 0.01 and ball.z < 40:
+			var n = e.normalized()
+			ball.pos = q + n * (BALL_R + 34)
+			ball.vel = ball.vel - 2.0 * ball.vel.dot(n) * n * (1.0 if ball.vel.dot(n) < 0 else 0.0)

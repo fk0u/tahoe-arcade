@@ -11,6 +11,9 @@ const GAMES = [
 	{"id": "tank", "name": "Tank Buddy", "tag": "Party · tembak", "desc": "Tank mungil, peluru memantul di dinding. Tiga kena, hancur.", "color": Color("84cc16")},
 	{"id": "rally", "name": "Reli Mini", "tag": "Party · balap", "desc": "Mobil mini di sirkuit tanah. Ngepot di tikungan, tiga putaran.", "color": Color("f97316")},
 	{"id": "brawl", "name": "Adu Jotos", "tag": "Party · duel", "desc": "Pukul lawan sampai terlempar dari pulau melayang.", "color": Color("eab308")},
+	{"id": "cards", "name": "Kartu Warna", "tag": "Party · kartu", "desc": "Samakan warna atau simbol, lempar kartu aksi, habiskan kartu duluan.", "color": Color("ef4444")},
+	{"id": "chess", "name": "Catur", "tag": "2 pemain · papan", "desc": "Catur lengkap: rokade, en passant, promosi. Lawan teman atau AI.", "color": Color("a16207")},
+	{"id": "tycoon", "name": "Juragan Dunia", "tag": "Party · papan", "desc": "Beli Jakarta sampai New York. Tarik sewa, bangun kota, jadi terkaya.", "color": Color("16a34a")},
 	{"id": "drift", "name": "Tahoe Drift", "tag": "Solo · remote TV", "desc": "Salip mobil di jalan raya, ambil koin, pakai nitro.", "color": Color("f97316")},
 ]
 
@@ -215,6 +218,17 @@ func _icon(ci: CanvasItem, id: String, c: Vector2, s: float) -> void:
 			ci.draw_line(c + Vector2(-s * 0.5, -s * 0.5), c + Vector2(-s * 0.5, s * 0.6), Toon.INK, 6)
 		"drift":
 			_car(ci, c + Vector2(0, 6), Color("f97316"), 0.3, s / 54.0 * 0.5)
+		"cards":
+			for k in 3:
+				ci.draw_set_transform(c + Vector2((k - 1) * s * 0.4, 0), (k - 1) * 0.3, Vector2.ONE)
+				Toon.panel(ci, Rect2(-s * 0.3, -s * 0.45, s * 0.6, s * 0.9), [Color("ef4444"), Color("3b82f6"), Color("eab308")][k], 8, 4, 0)
+			ci.draw_set_transform(Vector2.ZERO, 0, Vector2.ONE)
+		"chess":
+			for k in 4:
+				ci.draw_rect(Rect2(c + Vector2(-s * 0.5 + (k % 2) * s * 0.5, -s * 0.5 + (k / 2) * s * 0.5), Vector2(s * 0.5, s * 0.5)), Color("b45309") if (k + k / 2) % 2 else Color("fde68a"))
+		"tycoon":
+			Toon.panel(ci, Rect2(c - Vector2(s * 0.6, s * 0.4), Vector2(s * 1.2, s * 0.8)), Color("22c55e"), 10, 4, 0)
+			Toon.text(ci, "$", c + Vector2(0, s * 0.25), int(s * 0.8), Color("facc15"), 0, 6)
 		"football":
 			ci.draw_circle(c, s * 0.62, Toon.INK)
 			ci.draw_circle(c, s * 0.55, Color.white)

@@ -10,6 +10,8 @@ var rounds = 1
 var title = ""
 var how_to = ""
 var accent = Color("38bdf8")
+var map_name = ""
+var hud = true      # the title chip and score strip; board games draw their own   # shown under the how-to during the countdown
 var _last_count = 4
 
 func enter(_args: Dictionary) -> void:
@@ -107,24 +109,26 @@ func _draw() -> void:
 func _draw_all() -> void:
 	draw_stage()
 	_go_banner()
-	# header
-	Toon.panel(self, Rect2(60, 34, Toon.text_width(title.to_upper(), 34) + 60, 66), accent, 33, 6, 6)
-	Toon.text(self, title.to_upper(), Vector2(90, 80), 34, Toon.INK, -1)
-	if rounds > 1:
-		Toon.text(self, "%s/%d" % [round_label(), rounds], Vector2(1860, 80), 34, Color.white, 1, 8)
-	# scoreboard
-	var x = 70.0
-	for p in Party.online():
-		var label = "%s  %d" % [p.name.left(8), shown_score(p)]
-		var w = Toon.text_width(label, 28) + 90
-		Toon.panel(self, Rect2(x, 1000, w, 58), Color("111a2e"), 29, 5, 0)
-		Toon.buddy(self, Vector2(x + 34, 1012), 20, p.color, t)
-		Toon.text(self, label, Vector2(x + 64, 1040), 28, Color.white, -1)
-		x += w + 16
+	if hud:
+		# header
+		Toon.panel(self, Rect2(60, 34, Toon.text_width(title.to_upper(), 34) + 60, 66), accent, 33, 6, 6)
+		Toon.text(self, title.to_upper(), Vector2(90, 80), 34, Toon.INK, -1)
+		if rounds > 1:
+			Toon.text(self, "%s/%d" % [round_label(), rounds], Vector2(1860, 80), 34, Color.white, 1, 8)
+		# scoreboard
+		var x = 70.0
+		for p in Party.online():
+			var label = "%s  %d" % [p.name.left(8), shown_score(p)]
+			var w = Toon.text_width(label, 28) + 90
+			Toon.panel(self, Rect2(x, 1000, w, 58), Color("111a2e"), 29, 5, 0)
+			Toon.buddy(self, Vector2(x + 34, 1012), 20, p.color, t)
+			Toon.text(self, label, Vector2(x + 64, 1040), 28, Color.white, -1)
+			x += w + 16
 	if state == S.INTRO:
 		draw_rect(Rect2(0, 0, 1920, 1080), Color(0, 0, 0, 0.45))
 		Toon.text(self, round_label(), Vector2(960, 380), 90, Color.white, 0, 16)
 		Toon.text(self, how_to, Vector2(960, 460), 36, Color("e2e8f0"), 0, 8)
+		if map_name != "": Toon.text(self, "Peta: " + map_name, Vector2(960, 860), 40, Color("facc15"), 0, 10)
 		var n = 3 - int(state_t)
 		var u = fmod(state_t, 1.0)
 		var s = 1.8 - 0.8 * min(1.0, u / 0.2) if u < 0.2 else 1.0

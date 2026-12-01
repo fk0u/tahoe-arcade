@@ -12,6 +12,13 @@ const GRIP = 7.0          # ground friction (1/s)
 const DASH = 1900.0       # charge speed
 const WIND = 0.14         # crouch before a charge (anticipation)
 var winner = null
+const MAPS = [
+	{"name": "Festival Malam", "bg": Color("1c1917"), "base": Color("57534e"), "ring": Color("d6b98c"), "edge": Color("fef3c7"), "dust": Color("e7d3a7"), "lamp": [Color("f97316"), Color("dc2626")], "crowd": Color("0c0a09")},
+	{"name": "Pantai Kuta", "bg": Color("0ea5e9"), "base": Color("a16207"), "ring": Color("fde68a"), "edge": Color("ffffff"), "dust": Color("fef3c7"), "lamp": [Color("f472b6"), Color("facc15")], "crowd": Color("0369a1")},
+	{"name": "Puncak Salju", "bg": Color("1e3a5f"), "base": Color("94a3b8"), "ring": Color("e0f2fe"), "edge": Color("7dd3fc"), "dust": Color("ffffff"), "lamp": [Color("38bdf8"), Color("a5f3fc")], "crowd": Color("0f172a")},
+	{"name": "Gunung Berapi", "bg": Color("2a0a0a"), "base": Color("44403c"), "ring": Color("78716c"), "edge": Color("f97316"), "dust": Color("a8a29e"), "lamp": [Color("ef4444"), Color("f59e0b")], "crowd": Color("1c0606")},
+]
+var map = MAPS[0]
 
 func get_id() -> String: return "sumo"
 
@@ -21,6 +28,7 @@ func setup() -> void:
 
 func round_start() -> void:
 	ring = 430.0; winner = null
+	map = MAPS[randi() % MAPS.size()]; map_name = map.name
 	bodies.clear(); skids.clear()
 	var on = Party.online()
 	for i in on.size():
@@ -88,7 +96,7 @@ func _step(list: Array, dt: float) -> void:
 			if b.wind <= 0:
 				var dir: Vector2 = b.stick.normalized() if b.stick.length() > 0.1 else b.face
 				b.vel += dir * DASH; b.pop = 0.22; b.hop = 0.18
-				Sfx.play("whoosh"); main.fx.burst(_screen(b.pos) + Vector2(0, 10), Color("e7d3a7"), 10, 260, 9)
+				Sfx.play("whoosh"); main.fx.burst(_screen(b.pos) + Vector2(0, 10), map.dust, 10, 260, 9)
 		b.vel += drive * DRIVE * dt
 		b.vel *= exp(-GRIP * dt)
 		b.pos += b.vel * dt
@@ -153,7 +161,7 @@ func _step(list: Array, dt: float) -> void:
 		if b.alive and b.pushed > 0 and b.vel.length() > 70 and randf() < 0.35:
 			for sx in [-1, 1]:
 				skids.append([b.pos + b.face.tangent() * sx * R * 0.4 + Vector2(0, R * 0.2), 0.0])
-			main.fx.burst(_screen(b.pos) + Vector2(0, 8), Color("e7d3a7"), 1, 120, 7)
+			main.fx.burst(_screen(b.pos) + Vector2(0, 8), map.dust, 1, 120, 7)
 
 func _screen(p: Vector2) -> Vector2:
 	return center + Vector2(p.x - center.x, (p.y - center.y) * 0.72)
@@ -168,22 +176,22 @@ func reveal_start() -> void:
 
 func draw_stage() -> void:
 	# a festival night: lanterns and a crowd silhouette
-	draw_rect(Rect2(0, 0, 1920, 1080), Color("1c1917"))
+	draw_rect(Rect2(0, 0, 1920, 1080), map.bg)
 	for i in 14:
 		var x = 70 + i * 135.0
 		draw_line(Vector2(x, 0), Vector2(x, 40 + 10 * sin(i)), Color("78350f"), 3)
-		draw_circle(Vector2(x, 70 + 10 * sin(i) + 4 * sin(t * 2 + i)), 26, Color("f97316") if i % 2 else Color("dc2626"))
+		draw_circle(Vector2(x, 70 + 10 * sin(i) + 4 * sin(t * 2 + i)), 26, map.lamp[i % 2])
 		draw_circle(Vector2(x, 70 + 10 * sin(i) + 4 * sin(t * 2 + i)), 40, Color(1, 0.6, 0.2, 0.08))
 	for i in 40:
 		var x = i * 50.0
-		draw_circle(Vector2(x, 1040 - abs(sin(t * 3 + i * 1.7)) * 10), 34, Color("0c0a09"))
+		draw_circle(Vector2(x, 1040 - abs(sin(t * 3 + i * 1.7)) * 10), 34, map.crowd)
 	# ring: shadow, raised platform, straw edge, shrinking danger edge
-	Toon.blob(self, center + Vector2(0, 30), 500, 500 * 0.72, Color("57534e"), 8)
-	Toon.blob(self, center, 480, 480 * 0.72, Color("d6b98c"), 8)
+	Toon.blob(self, center + Vector2(0, 30), 500, 500 * 0.72, map.base, 8)
+	Toon.blob(self, center, 480, 480 * 0.72, map.ring, 8)
 	var ry = 0.72
 	var edge = Toon.ellipse(center, ring, ring * ry, 64)
 	edge.append(edge[0])
-	draw_polyline(edge, Color("fef3c7"), 12, true)
+	draw_polyline(edge, map.edge, 12, true)
 	if ring < 430:
 		draw_polyline(Toon.ellipse(center, 430, 430 * ry, 64), Color(0.95, 0.25, 0.3, 0.5 + 0.3 * sin(t * 8)), 6, true)
 	draw_line(center + Vector2(-60, -20), center + Vector2(-60, 20), Color("78350f"), 8)
