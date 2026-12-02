@@ -22,6 +22,7 @@ const SCREENS = {
 	"bounce": "res://scripts/games/bounce.gd",
 	"paint": "res://scripts/games/paint.gd",
 	"kitchen": "res://scripts/games/kitchen.gd",
+	"city": "res://scripts/games/city.gd",
 	"results": "res://scripts/results.gd",
 }
 enum Tier { SMALL, MEDIUM, LARGE }

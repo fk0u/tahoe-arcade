@@ -64,7 +64,7 @@ func _idle(_d):
 	return false
 func _send(i, d): main._on_message(PIDS[i], d)
 func _bot(sc, i):
-	if game in ["cards", "chess", "tycoon", "quiz", "reflex", "race", "arcade", "shooter", "bounce", "paint", "kitchen"]:
+	if game in ["cards", "chess", "tycoon", "quiz", "reflex", "race", "arcade", "shooter", "bounce", "paint", "kitchen", "city"]:
 		if i == 0 and sc.has_method("bot_think") and f % 6 == 0 and sc.state == sc.S.PLAY:
 			var p = root.get_node("Party").players[PIDS[0]]
 			for d in sc.bot_think(p): sc.msg(p, d)   # the game's own AI plays the human seat, as if from the phone

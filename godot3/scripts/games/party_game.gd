@@ -77,6 +77,9 @@ func finish() -> void:
 
 var _empty_t = 0.0
 
+## Longest a round may run before the safety net ends it.
+func max_play() -> float: return 150.0
+
 func tick(dt: float) -> void:
 	state_t += dt
 	_empty_t = _empty_t + dt if Party.humans() == 0 else 0.0
@@ -96,7 +99,7 @@ func tick(dt: float) -> void:
 			_bots(dt)
 			play_tick(dt)
 			# safety nets: a round never hangs (lost messages, a stuck rule) and an empty room returns to the lobby
-			if state == S.PLAY and state_t > 150: set_state(S.REVEAL)
+			if state == S.PLAY and state_t > max_play(): set_state(S.REVEAL)
 		S.REVEAL:
 			if state_t >= reveal_seconds():
 				if round_no >= rounds: finish()

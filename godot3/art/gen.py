@@ -635,6 +635,9 @@ PROPS = {
     "shotgun": prop(f'<rect x="10" y="10" width="108" height="108" rx="18" fill="#fb923c" stroke="{INK}" stroke-width="7"/>'
                     f'<rect x="22" y="52" width="70" height="14" rx="4" fill="#334155" stroke="{INK}" stroke-width="4"/><rect x="22" y="70" width="70" height="10" rx="4" fill="#475569" stroke="{INK}" stroke-width="4"/>'
                     f'<path d="M88 50 h18 l6 34 h-18 z" fill="#92400e" stroke="{INK}" stroke-width="4" stroke-linejoin="round"/>', "peti shotgun"),
+    "pistol": prop(f'<rect x="10" y="10" width="108" height="108" rx="18" fill="#fde68a" stroke="{INK}" stroke-width="7"/>'
+                   f'<path d="M26 50 H96 V68 H62 L56 96 H40 L44 68 H26 Z" fill="#334155" stroke="{INK}" stroke-width="5" stroke-linejoin="round"/>'
+                   f'<rect x="30" y="54" width="60" height="6" fill="#64748b"/>', "peti pistol"),
     "laser": prop(f'<rect x="10" y="10" width="108" height="108" rx="18" fill="#22d3ee" stroke="{INK}" stroke-width="7"/>'
                   f'<rect x="20" y="54" width="66" height="22" rx="10" fill="#e2e8f0" stroke="{INK}" stroke-width="4"/><circle cx="96" cy="65" r="10" fill="#a5f3fc" stroke="{INK}" stroke-width="4"/>'
                   f'<path d="M30 60 h40" stroke="#22d3ee" stroke-width="5" stroke-linecap="round"/><path d="M74 82 v14 h-12" fill="none" stroke="{INK}" stroke-width="6"/>', "peti laser"),

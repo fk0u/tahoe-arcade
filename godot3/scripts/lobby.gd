@@ -20,7 +20,9 @@ const GAMES = [
 	{"id": "bounce", "name": "Pantul Bola", "desc": "Jaga gawangmu dari bola", "color": Color("06b6d4")},
 	{"id": "paint", "name": "Cat Wilayah", "desc": "Cat lantai paling luas", "color": Color("ec4899")},
 	{"id": "kitchen", "name": "Dapur Masak", "desc": "Masak dan antar pesanan", "color": Color("f97316")},
+	{"id": "city", "name": "Kota Tahoe", "desc": "Antar paket, kabur dari polisi", "color": Color("facc15")},
 ]
+const COLS = 5   # game grid columns
 
 var pick = 0
 var qr = []
@@ -74,10 +76,10 @@ func key(a: String, pressed: bool) -> bool:
 			else: _pick((pick + 1) % n)
 		"up":
 			if on_bots: on_bots = false
-			elif pick >= 4: _pick(pick - 4)
+			elif pick >= COLS: _pick(pick - COLS)
 			Sfx.play("blip")
 		"down":
-			if pick + 4 < n: _pick(pick + 4)
+			if pick + COLS < n: _pick(pick + COLS)
 			else: on_bots = true
 			Sfx.play("blip")
 		"ok":
@@ -185,14 +187,14 @@ func _draw() -> void:
 	var counts = _counts()
 	for i in GAMES.size():
 		var sel = i == pick
-		var r = Rect2(720 + (i % 4) * 282, 282 + (i / 4) * 104, 266, 94)
+		var r = Rect2(720 + (i % COLS) * 224, 282 + (i / COLS) * 104, 214, 94)
 		if sel: r = r.grow(6 + 3 * sin(t * 5))
 		var col: Color = GAMES[i].color
 		Toon.panel(self, r, col if sel else col.darkened(0.55), 26, 8 if sel else 5, 10)
 		draw_set_transform(r.position + Vector2(r.size.x / 2, 40), 0, Vector2(0.45, 0.45))
 		_mini(GAMES[i].id, Vector2.ZERO, sel)
 		draw_set_transform(Vector2.ZERO, 0, Vector2.ONE)
-		Toon.text(self, GAMES[i].name, r.position + Vector2(r.size.x / 2, 84), 24, Color.white, 0, 8)
+		Toon.text(self, GAMES[i].name, r.position + Vector2(r.size.x / 2, 84), 22, Color.white, 0, 8)
 		if counts[i] > 0:
 			Toon.panel(self, Rect2(r.end.x - 110, r.position.y - 16, 104, 40), Color.white, 20, 4, 0)
 			Toon.text(self, "%d suara" % counts[i], Vector2(r.end.x - 58, r.position.y + 12), 20, Toon.INK, 0)
@@ -289,6 +291,10 @@ func _mini(id: String, c: Vector2, sel: bool) -> void:
 		"kitchen":
 			draw_circle(c + Vector2(0, -6), 34, Color("374151")); draw_circle(c + Vector2(0, -6), 20, Color("b91c1c"))
 			Toon.oval(self, c + Vector2(0, -50 - sin(a * 5) * 4), 20, 10, Color(1, 1, 1, 0.5))
+		"city":
+			draw_rect(Rect2(c - Vector2(60, 40), Vector2(120, 80)), Color("3f4655"))
+			draw_line(c + Vector2(-60, 0), c + Vector2(60, 0), Color("facc15"), 6)
+			draw_colored_polygon(Toon.rounded(Rect2(c + Vector2(-30 + sin(a * 2) * 20, -26), Vector2(60, 34)), 10, 2), Color("ef4444"))
 		"race":
 			Toon.mascot(self, c + Vector2(sin(a * 2) * 20, -abs(sin(a * 12)) * 10), 36, Toon.PLAYER[4], t, 1.0, Vector2(1, 0), 3)
 

@@ -23,3 +23,7 @@
 - **Tahoe Dance Pro** (Motion & Rhythm)
 - **Reflex Party** (Multiplayer ABXY Party)
 - Starter **Godot 4.3+ (`GL Compatibility`)** tersedia di folder `arcade-godot/lucky-grab/`.
+
+## Kredit
+
+Kode pihak ketiga dan lisensinya: lihat [CREDITS.md](CREDITS.md).
