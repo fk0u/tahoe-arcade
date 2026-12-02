@@ -41,8 +41,18 @@ var mini_rect = Rect2()
 
 func get_id() -> String: return "kart"
 func play_start() -> void:
+	# start boost, OpenWii style: press GAS as the count reaches 1 for a rocket start; too early and the wheels spin
 	for r in racers:
-		if r.p and not r.cpu: _layout(r)
+		if r.cpu:
+			if randf() < 0.4: r.boost = 0.8
+			continue
+		if r.p: _layout(r)
+		if r.gas_at >= 1.6 and r.gas_at <= 2.5:
+			r.boost = 1.0
+			_flash_for(r, "START ROKET!")
+			Sfx.play("ok", 1.5)
+		elif r.gas_at >= 0 and r.gas_at < 1.6:
+			r.spin = 0.7
 
 func round_label() -> String: return "Tahoe Kart"
 func max_play() -> float: return 240.0
@@ -153,6 +163,7 @@ func round_start() -> void:
 			"speed": 0.0, "side_v": 0.0, "steer": 0.0, "drift": 0, "charge": 0.0, "tier": 0, "hop": 0.0,
 			"boost": 0.0, "star": 0.0, "spin": 0.0, "coins": 0, "next_cp": track.length / 8.0, "cps": 0, "finish": -1.0,
 			"item": "", "roulette": 0.0, "item_delay": 0.0, "wall_cd": 0.0, "lane_t": randf() * 10.0,
+			"gas_at": -1.0, "wrong": 0.0, "stuck": 0.0, "stuck_prog": prog,
 			"gas": false, "rem": false, "drift_in": false, "item_in": false, "last_drift": false, "last_item": false,
 			"tilt": 0.0, "tilt_at": -9.0, "stick": 0.0, "pos": Vector3.ZERO, "lean": 0.0, "place": i + 1}
 		r.pos = track.at(prog, lat)
@@ -220,6 +231,7 @@ func _racer_of(p):
 func msg(p, d: Dictionary) -> void:
 	var r = _racer_of(p)
 	if r == null or r.cpu: return
+	if state == S.INTRO and d.get("t") == "btn" and d.get("id") == "gas" and d.get("down") and r.gas_at < 0: r.gas_at = state_t
 	match d.get("t"):
 		"tilt":
 			r.tilt = clamp(float(d.get("s", 0)), -1.0, 1.0)
@@ -367,6 +379,20 @@ func _move(r, inp: Dictionary, dt: float) -> void:
 	for s0 in pads:
 		var ds = fposmod(r.s - s0, track.length)
 		if ds < 6.0 and abs(r.lat) < 3.4: r.boost = max(r.boost, 0.9)
+	# wrong way warning and a rescue when stuck (tilt steering can wedge a kart against the barrier)
+	var facing = cos(r.heading - track.heading_at(r.s))
+	r.wrong = r.wrong + dt if facing < -0.3 and r.speed > 3 else 0.0
+	if r.finish < 0:
+		r.stuck += dt
+		if r.progress - r.stuck_prog > 12.0:
+			r.stuck = 0.0; r.stuck_prog = r.progress
+		elif r.stuck > 6.0:
+			r.pos = track.at(r.s, 0.0)
+			r.lat = 0.0
+			r.heading = track.heading_at(r.s)
+			r.speed = 8.0; r.side_v = 0.0; r.drift = 0; r.spin = 0.0
+			r.stuck = 0.0; r.stuck_prog = r.progress
+			if not r.cpu: _flash_for(r, "Kembali ke lintasan")
 	r.last_drift = inp.drift
 	r.last_item = inp.item
 
@@ -525,7 +551,12 @@ func play_tick(dt: float) -> void:
 		set_state(S.REVEAL)
 	_sync(dt)
 
+var _intro_sent = false
 func tick(dt: float) -> void:
+	if state == S.INTRO and not _intro_sent and state_t > 0.2:
+		_intro_sent = true   # the controller during the countdown, so GAS can be timed
+		for r in racers:
+			if r.p and not r.cpu: _layout(r)
 	.tick(dt)
 	if state != S.PLAY: _sync(dt)
 	update()
@@ -614,7 +645,7 @@ func draw_stage() -> void:
 		for o in racers:
 			if o == r: continue
 			var q = _to_screen(v, o.pos + Vector3(0, 2.6, 0))
-			if q != null and v.cpos.distance_to(o.pos) < 70:
+			if q != null and v.cpos.distance_to(o.pos) < 70 and v.cpos.distance_to(o.pos) > 9:
 				Toon.text(self, o.name.left(8), q, int(24 * k), o.color.lightened(0.4), 0, 3)
 		# item slot, top left (the kart HUD layout of OpenWii, drawn in Tahoe style)
 		var slot = Rect2(R.position + Vector2(28, 24) * k, Vector2(132, 132) * k)
@@ -643,6 +674,9 @@ func draw_stage() -> void:
 			var bar = Rect2(R.position + Vector2(R.size.x / 2 - w / 2, R.size.y - 70 * k), Vector2(w, 18 * k))
 			draw_rect(bar.grow(4 * k), Toon.INK)
 			draw_rect(Rect2(bar.position, Vector2(w * clamp(r.charge / 3.4, 0, 1), bar.size.y)), [Color.white, Color("38bdf8"), Color("fb923c"), Color("e879f9")][r.tier])
+		if r.wrong > 1.0 and fmod(race_t, 0.6) < 0.4:
+			Toon.panel(self, Rect2(R.position + R.size / 2 + Vector2(-230, -170) * k, Vector2(460, 100) * k), Color("ef4444"), 30 * k, 6 * k, 0)
+			Toon.text(self, "ARAH SALAH!", R.position + R.size / 2 + Vector2(0, -100) * k, int(58 * k), Color.white, 0, 0)
 		if r.finish >= 0:
 			Toon.text(self, "FINIS!", R.position + R.size / 2 + Vector2(0, -60 * k), int(110 * k), Color("fde047"), 0, 14)
 		if small: Toon.text(self, r.name.left(10), R.position + Vector2(R.size.x / 2, 44 * k), int(30 * k), r.color.lightened(0.3), 0, 7)
