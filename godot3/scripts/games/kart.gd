@@ -659,11 +659,24 @@ func draw_stage() -> void:
 		for sp in sparks:
 			var q = _to_screen(v, sp.pos)
 			if q != null: draw_circle(q, (9.0 - sp.t * 20.0) * k, sp.col)
+		# name tags: the three nearest cars ahead of the camera, so far-away tags do not pile up
+		var near = []
 		for o in racers:
 			if o == r: continue
+			var dd = v.cpos.distance_to(o.pos)
+			if dd > 9 and dd < 45: near.append([dd, o])
+		near.sort_custom(self, "_by_first")
+		var drawn = []
+		for ni in min(3, near.size()):
+			var o = near[ni][1]
 			var q = _to_screen(v, o.pos + Vector3(0, 2.6, 0))
-			if q != null and v.cpos.distance_to(o.pos) < 70 and v.cpos.distance_to(o.pos) > 9:
-				Toon.text(self, o.name.left(8), q, int(24 * k), o.color.lightened(0.4), 0, 3)
+			if q == null: continue
+			var clash = false
+			for dq in drawn:
+				if abs(dq.x - q.x) < 130 * k and abs(dq.y - q.y) < 30 * k: clash = true
+			if clash: continue
+			drawn.append(q)
+			Toon.text(self, o.name.left(8), q, int(24 * k), o.color.lightened(0.4), 0, 3)
 		# item slot, top left (the kart HUD layout of OpenWii, drawn in Tahoe style)
 		if use_items: _item_hud(r, R, k)
 		# lap, bottom left
@@ -717,6 +730,8 @@ func draw_stage() -> void:
 	if flash_t > 0:
 		var a = min(1.0, flash_t * 2.0)
 		Toon.text(self, flash, Vector2(960, 300 if not small else 560), 72, Color(1, 0.9, 0.3, a), 0, 12)
+
+func _by_first(a, b) -> bool: return a[0] < b[0]
 
 func _item_hud(r, R: Rect2, k: float) -> void:
 	var slot = Rect2(R.position + Vector2(28, 24) * k, Vector2(132, 132) * k)

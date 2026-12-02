@@ -26,6 +26,8 @@ func configure() -> void:
 	title = "Reli 3D"; accent = Color("f97316")
 	how_to = "Miringkan HP untuk setir, GAS untuk jalan. Jalan tanah licin: tahan DRIFT di tikungan!"
 	stage = STAGES[randi() % STAGES.size()]
+	for a in OS.get_cmdline_args():   # the recorder picks a stage with --map=N
+		if a.begins_with("--map="): stage = STAGES[int(a.substr(6)) % STAGES.size()]
 	map_name = stage.name
 	laps = 2
 	racers_max = 6
