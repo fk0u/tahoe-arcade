@@ -28,6 +28,8 @@ func setup() -> void:
 	title = "Sepak Bola"; accent = Color("22c55e"); rounds = 1
 	how_to = "Lari ke bola untuk menggiring, TENDANG untuk menembak ke gawang lawan!"
 	field = Rect2(120, 170, 1680, 800)
+	v3 = View3D.new(self, Color("14532d"), Toon.center(field))
+	v3.aim(19.0, 27.0, 1.6)
 
 func round_start() -> void:
 	goals = [0, 0]; team.clear()
@@ -35,6 +37,7 @@ func round_start() -> void:
 	var on = Party.online()
 	for i in on.size(): team[on[i].pid] = i % 2
 	_kickoff()
+	_build_pitch()
 
 func _kickoff() -> void:
 	bodies.clear()
@@ -137,25 +140,109 @@ func reveal_start() -> void:
 		Party.send(p, Party.result(0, "Timmu menang!" if tm == win else ("Seri!" if win < 0 else "Timmu kalah"), "%d - %d" % goals, 200 if tm == win else 0))
 	if win >= 0: Sfx.play("win")
 
-## The pitch, its lines and the nets never change during a match: drawn once into the backdrop layer.
-func draw_back(ci: CanvasItem) -> void:
-	if map.has("art"): ci.draw_texture(art(map.art), Vector2.ZERO)
-	else: ci.draw_rect(Rect2(0, 0, 1920, 1080), map.bg)
-	for i in (0 if map.has("art") else 12):   # mowed stripes (painted maps bring their own grass)
-		ci.draw_rect(Rect2(field.position.x + i * field.size.x / 12, field.position.y, field.size.x / 12, field.size.y), map.a if i % 2 == 0 else map.b)
-	var c = Toon.center(field)
-	var w: Color = map.line
-	ci.draw_rect(field, w, false, 6)
-	ci.draw_line(Vector2(c.x, field.position.y), Vector2(c.x, field.end.y), w, 6)
-	ci.draw_arc(c, 130, 0, TAU, 48, w, 6, true)
+var ball_node
+var ball_shadow
+var rings3 = {}   # pid -> team ring under the feet
+
+## The 3D pitch for the map: mowed stripes, lines, goals with nets, stands with a crowd, and the map's obstacles.
+func _build_pitch() -> void:
+	v3.clear(); nodes3.clear(); rings3.clear()
+	v3.set_sky(map.bg.lightened(0.25) if map.name != "Atap Gedung" else Color("0f172a"))
+	shadow_col = map.b.darkened(0.35)
+	var S = View3D.S
+	var b = v3.builder()
+	var rng = RandomNumberGenerator.new()
+	rng.seed = 11
+	var hw = field.size.x * S / 2; var hh = field.size.y * S / 2
+	var outer = map.bg if map.name != "Pantai Senggigi" else Color("fde68a")
+	b.quad(Vector3(-80, -0.02, -60), Vector3(80, -0.02, -60), Vector3(80, -0.02, 60), Vector3(-80, -0.02, 60), outer, false)
+	if map.name == "Pantai Senggigi":
+		b.quad(Vector3(-80, -0.01, -hh - 14), Vector3(80, -0.01, -hh - 14), Vector3(80, -0.01, -60), Vector3(-80, -0.01, -60), Color("0ea5e9"), false)
+	for i in 12:
+		var x0 = -hw + i * hw * 2 / 12; var x1 = x0 + hw * 2 / 12
+		b.quad(Vector3(x0, 0, -hh - 1), Vector3(x1, 0, -hh - 1), Vector3(x1, 0, hh + 1), Vector3(x0, 0, hh + 1), map.a if i % 2 == 0 else map.b, false)
+	var lc = Color(map.line.r, map.line.g, map.line.b)
+	var w = 0.09
+	var y = 0.02
+	for z in [-hh, hh]: b.quad(Vector3(-hw, y, z - w), Vector3(hw, y, z - w), Vector3(hw, y, z + w), Vector3(-hw, y, z + w), lc, false)
+	for x in [-hw, 0.0, hw]: b.quad(Vector3(x - w, y, -hh), Vector3(x + w, y, -hh), Vector3(x + w, y, hh), Vector3(x - w, y, hh), lc, false)
+	for i in 32:
+		var a0 = TAU * i / 32; var a1 = TAU * (i + 1) / 32; var r = 130 * S
+		b.quad(Vector3(cos(a0) * (r - w), y, sin(a0) * (r - w)), Vector3(cos(a1) * (r - w), y, sin(a1) * (r - w)), Vector3(cos(a1) * (r + w), y, sin(a1) * (r + w)), Vector3(cos(a0) * (r + w), y, sin(a0) * (r + w)), lc, false)
 	for sx in [-1, 1]:
-		var gx = field.position.x if sx < 0 else field.end.x
-		ci.draw_rect(Rect2(gx - (0 if sx < 0 else 200), c.y - 200, 200, 400), w, false, 6)
-		# the goal: net behind the line in the team's colour
-		var net = Rect2(gx - (60 if sx < 0 else 0), c.y - GOAL_H / 2, 60, GOAL_H)
-		ci.draw_rect(net, Toon.alpha(TEAM_COL[0 if sx < 0 else 1], 0.35))
-		for k in 7: ci.draw_line(Vector2(net.position.x, net.position.y + k * GOAL_H / 6), Vector2(net.end.x, net.position.y + k * GOAL_H / 6), Color(1, 1, 1, 0.4), 2)
-		ci.draw_rect(net, Color.white, false, 8)
+		var gx = sx * hw
+		var bx = gx - sx * 200 * S
+		b.quad(Vector3(bx - w, y, -200 * S), Vector3(bx + w, y, -200 * S), Vector3(bx + w, y, 200 * S), Vector3(bx - w, y, 200 * S), lc, false)
+		for z in [-200 * S, 200 * S]: b.quad(Vector3(min(gx, bx), y, z - w), Vector3(max(gx, bx), y, z - w), Vector3(max(gx, bx), y, z + w), Vector3(min(gx, bx), y, z + w), lc, false)
+		# the goal: posts, bar and a net in the team's colour
+		var gh = GOAL_H * S / 2
+		var depth = 60 * S
+		var col = TEAM_COL[0 if sx < 0 else 1]
+		var back = gx + sx * depth
+		for z in [-gh, gh]: b.cyl(Vector3(gx, 1.1, z), Vector3.UP, 0.13, 1.1, Color.white, 6)
+		b.cyl(Vector3(gx, 2.2, 0), Vector3.BACK, 0.13, gh, Color.white, 6)
+		b.quad(Vector3(back, 0, -gh), Vector3(back, 0, gh), Vector3(back, 2.0, gh), Vector3(back, 2.0, -gh), col.darkened(0.35))
+		for z in [-gh, gh]: b.quad(Vector3(gx, 0, z), Vector3(back, 0, z), Vector3(back, 2.0, z), Vector3(gx, 2.2, z), col.darkened(0.45))
+		b.quad(Vector3(gx, 2.2, -gh), Vector3(back, 2.0, -gh), Vector3(back, 2.0, gh), Vector3(gx, 2.2, gh), col.darkened(0.25))
+	# stands on the far side and both ends, with a crowd
+	var crowd_base = {"Stadion GBK": Color("1e293b"), "Pantai Senggigi": Color("0369a1"), "Atap Gedung": Color("334155"), "Lapangan Kampung": Color("78350f")}.get(map.name, Color("1e293b"))
+	if map.name != "Atap Gedung":
+		for tier in 4:
+			var z = -hh - 3.0 - tier * 1.8
+			b.box(Vector3(0, 0.4 + tier * 0.9, z), Vector3(hw + 4, 0.4 + tier * 0.9, 0.9), crowd_base.lightened(tier * 0.06))
+			var x = -hw - 3
+			while x < hw + 3:
+				var c = Toon.PLAYER[rng.randi() % 8] if rng.randf() < 0.45 else crowd_base.lightened(rng.randf_range(0.3, 0.6))
+				b.ball(Vector3(x, 1.25 + tier * 1.8, z), Vector3(0.45, 0.5, 0.45), c, 3, 6)
+				x += rng.randf_range(0.8, 1.3)
+		for sx in [-1, 1]:
+			for tier in 3:
+				var x = sx * (hw + 3.5 + tier * 1.8)
+				b.box(Vector3(x, 0.4 + tier * 0.9, 0), Vector3(0.9, 0.4 + tier * 0.9, hh + 2), crowd_base.lightened(tier * 0.06))
+				var z = -hh - 1
+				while z < hh + 1:
+					var c = Toon.PLAYER[rng.randi() % 8] if rng.randf() < 0.45 else crowd_base.lightened(rng.randf_range(0.3, 0.6))
+					b.ball(Vector3(x, 1.25 + tier * 1.8, z), Vector3(0.45, 0.5, 0.45), c, 3, 6)
+					z += rng.randf_range(0.8, 1.3)
+	else:   # a rooftop: a railing and the city around
+		for sx in [-1, 1]: b.box(Vector3(sx * (hw + 1.5), 0.6, 0), Vector3(0.1, 0.6, hh + 1.5), Color("facc15"))
+		b.box(Vector3(0, 0.6, -hh - 1.5), Vector3(hw + 1.5, 0.6, 0.1), Color("facc15"))
+		for k in 16:
+			var x = -60 + k * 8 + rng.randf_range(-2, 2)
+			var hgt = rng.randf_range(4, 18)
+			b.box(Vector3(x, hgt / 2 - 8, -hh - 18 - rng.randf_range(0, 14)), Vector3(3, hgt / 2 + 8, 3), Color("1e293b").lightened(rng.randf_range(0, 0.2)))
+	if map.name == "Lapangan Kampung":
+		for k in 6:
+			var x = -hw + k * hw * 0.4
+			b.box(Vector3(x, 1.5, -hh - 14), Vector3(2.2, 1.5, 2), Color("fde68a").darkened(rng.randf_range(0, 0.2)))
+			b.cone(Vector3(x, 3.0, -hh - 14), 3.2, 2.2, Color("b91c1c"), 4)
+	for q in map.posts:   # obstacles: a palm, a chimney, a tree
+		var p = v3.p3(q)
+		b.cyl(p + Vector3(0, 1.4, 0), Vector3.UP, 34 * S, 1.4, map.b.darkened(0.45), 8)
+		if map.name == "Pantai Senggigi":
+			for k in 6:
+				var a = TAU * k / 6
+				b.tri(p + Vector3(0, 2.8, 0), p + Vector3(cos(a) * 2.2, 2.2, sin(a) * 2.2) + Vector3(cos(a + 0.5), 0, sin(a + 0.5)) * 0.6, p + Vector3(cos(a) * 2.2, 2.2, sin(a) * 2.2) - Vector3(cos(a + 0.5), 0, sin(a + 0.5)) * 0.6, Color("16a34a"))
+		elif map.name == "Lapangan Kampung":
+			b.ball(p + Vector3(0, 3.4, 0), Vector3(1.8, 1.5, 1.8), Color("15803d"), 4, 7)
+	v3.add(b.commit(v3.mat))
+	# the ball and the team rings
+	var bb = v3.builder()
+	bb.ball(Vector3.ZERO, Vector3.ONE * BALL_R * S, Color.white, 5, 8)
+	for k in 5:
+		var d = Vector3(cos(k * 1.3), sin(k * 2.1), cos(k * 0.7 + 1)).normalized() * BALL_R * S * 0.92
+		bb.ball(d, Vector3.ONE * BALL_R * S * 0.3, Toon.INK, 2, 5)
+	ball_node = v3.add(bb.commit(v3.mat))
+	ball_shadow = v3.add(v3.disc_shadow(shadow_col))
+	for tm in 2:
+		var rb = v3.builder()
+		for i in 20:
+			var a0 = TAU * i / 20; var a1 = TAU * (i + 1) / 20
+			var r0 = BR * S * 0.85; var r1 = BR * S * 1.05
+			rb.quad(Vector3(cos(a0) * r0, 0, sin(a0) * r0), Vector3(cos(a1) * r0, 0, sin(a1) * r0), Vector3(cos(a1) * r1, 0, sin(a1) * r1), Vector3(cos(a0) * r1, 0, sin(a0) * r1), TEAM_COL[tm], false)
+		v3.meshes["ring%d" % tm] = rb.commit(v3.mat)
+
+func draw_back(_ci: CanvasItem) -> void: pass
 
 func draw_stage() -> void:
 	# scoreboard
@@ -164,19 +251,19 @@ func draw_stage() -> void:
 	Toon.text(self, "-", Vector2(960, 112), 60, Color.white, 0)
 	Toon.text(self, str(goals[1]), Vector2(1040, 118), 80, TEAM_COL[1], 0, 10)
 	Toon.text(self, "%d" % max(0, 90 - int(state_t)) if state == S.PLAY else "", Vector2(960, 160), 26, Color.white, 0, 6)
-	# team rings under the players, then players and ball back to front
+	# 3D: players with their team ring, the ball in the air with its shadow
 	for b in alive_bodies():
-		draw_arc(b.pos + Vector2(0, BR), BR * 0.9, 0, TAU, 24, TEAM_COL[team.get(b.p.pid, 0)], 6, true)
-	var drawn_ball = false
-	for b in draw_order():
-		if not drawn_ball and ball.pos.y < b.pos.y + BR:
-			_ball()
-			drawn_ball = true
-		var reach = Vector2.ZERO
-		if b.act > 0: reach = b.face * BR * 1.3
-		draw_body(b, reach)
-	if not drawn_ball: _ball()
-	for q in map.posts: _post(q)
+		var reach = b.face * BR * 1.3 if b.act > 0 else Vector2.ZERO
+		body3d(b, reach)
+		var pid = b.p.pid
+		if not rings3.has(pid): rings3[pid] = v3.add(v3.meshes["ring%d" % team.get(pid, 0)])
+		rings3[pid].translation = v3.p3(b.pos, 0.03)
+	hide_unposed3d()
+	for pid in rings3: rings3[pid].visible = bodies.has(pid) and bodies[pid].alive
+	ball_node.translation = v3.p3(ball.pos, BALL_R * View3D.S + ball.z * View3D.S)
+	ball_node.rotation = Vector3(t * ball.spin * 0.5, t * ball.spin * 0.3, 0) if ball.vel.length() > 20 else ball_node.rotation
+	ball_shadow.transform = Transform(Basis().scaled(Vector3.ONE * BALL_R * View3D.S * (1.0 - ball.z / 400.0)), v3.p3(ball.pos, 0.025))
+	for b in alive_bodies(): overlay3d(b)
 	if flash_t > 0:
 		var s = "GOL!"
 		Toon.panel(self, Rect2(660, 420, 600, 170), TEAM_COL[flash_team], 60, 10, 14)
@@ -186,17 +273,6 @@ func draw_stage() -> void:
 		var w2 = Toon.text_width(s2, 64) + 100
 		Toon.panel(self, Rect2(960 - w2 / 2, 420, w2, 110), Color("facc15"), 55, 8, 10)
 		Toon.text(self, s2, Vector2(960, 498), 64, Toon.INK, 0)
-
-func _ball() -> void:
-	var p = ball.pos
-	Toon.oval(self, p + Vector2(0, BALL_R * 0.8), BALL_R * (1.0 - ball.z / 300.0), BALL_R * 0.35, Color(0, 0, 0, 0.3))
-	var top = p - Vector2(0, ball.z)
-	draw_circle(top, BALL_R + 3, Toon.INK)
-	draw_circle(top, BALL_R, Color.white)
-	var a = t * ball.spin
-	for k in 3:
-		var q = top + Vector2(cos(a + k * TAU / 3), sin(a + k * TAU / 3)) * BALL_R * 0.5
-		draw_circle(q, BALL_R * 0.28, Toon.INK)
 
 func bot_target(b) -> Vector2:
 	var tm = team.get(b.p.pid, 0)
@@ -209,13 +285,7 @@ func bot_wants_action(b, _d: Vector2) -> bool:
 	var to_ball = ball.pos - b.pos
 	return to_ball.length() < BR + BALL_R + 30 and to_ball.normalized().dot((goal - ball.pos).normalized()) > 0.6 and randf() < 0.5
 
-## Obstacles on some maps: a palm, a chimney, a tree. Players and the ball bounce off them.
-func _post(q: Vector2) -> void:
-	Toon.oval(self, q + Vector2(0, 30), 46, 16, Color(0, 0, 0, 0.3))
-	draw_circle(q, 34, Toon.INK)
-	draw_circle(q, 28, map.b.darkened(0.45))
-	draw_circle(q + Vector2(-8, -8), 10, Color(1, 1, 1, 0.25))
-
+## Obstacles on some maps (a palm, a chimney, a tree): players and the ball bounce off them.
 func _posts_collide() -> void:
 	for q in map.posts:
 		for b in alive_bodies():

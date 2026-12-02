@@ -136,6 +136,65 @@ func draw_body(b, reach := Vector2.ZERO, size := BR) -> void:
 			Toon.star(self, feet + Vector2(cos(a2) * 40, -size * 2.3 + sin(a2) * 10), 11, Color("facc15"), 3)
 	Toon.text(self, b.p.name.left(8), feet + Vector2(0, 40), 24, Color.white, 0, 6)
 
+# ------------------------------------------------------------------ 3D (games that set v3 to a View3D)
+const View3D = preload("res://scripts/games/view3d.gd")
+var v3 = null
+var nodes3 = {}        # pid -> {body, shadow, hands}
+var shadow_col = Color(0, 0, 0)
+
+## Poses a body's 3D buddy (made on first use): lean, squash, hands reaching (reach, px) or into whoever it pushes.
+func body3d(b, reach := Vector2.ZERO, y := 0.0, size := BR) -> void:
+	var pid = b.p.pid
+	var r = size * View3D.S
+	if not nodes3.has(pid):
+		nodes3[pid] = {"body": v3.add(v3.buddy(b.p.color, r)), "shadow": v3.add(v3.disc_shadow(shadow_col)),
+			"hands": [v3.add(v3.hand(b.p.color, r * 0.26)), v3.add(v3.hand(b.p.color, r * 0.26))], "seen": 0}
+	var n = nodes3[pid]
+	n.seen = Engine.get_frames_drawn()
+	n.body.visible = true; n.shadow.visible = true
+	var speed: float = min(1.0, b.vel.length() / 900.0)
+	var squash: float = 1.0 + speed * 0.12 + b.pop * 1.2
+	var lean = clamp(b.lean.x * 0.5, -0.5, 0.5)
+	var feet = v3.p3(b.pos, y)
+	View3D.pose(n.body, feet, b.face, squash, lean)
+	n.shadow.transform = Transform(Basis().scaled(Vector3.ONE * r), feet + Vector3(0, 0.02, 0))
+	var to = Vector2.ZERO
+	if reach != Vector2.ZERO: to = reach
+	elif b.push != null: to = (b.push.pos - b.pos).normalized() * size * 1.05
+	var mid = feet + Vector3(0, r * 0.95, 0)
+	for k in 2: n.hands[k].visible = false
+	if to != Vector2.ZERO:
+		var f3 = Vector3(to.x, 0, to.y) * View3D.S
+		var side = Vector3(-f3.z, 0, f3.x).normalized()
+		for k in 2:
+			n.hands[k].visible = true
+			n.hands[k].translation = mid + f3 + side * (k * 2 - 1) * r * 0.36
+	elif b.stun > 0:
+		for k in 2:
+			n.hands[k].visible = true
+			n.hands[k].translation = mid + Vector3((k * 2 - 1) * r * 1.1, r * (0.5 + 0.35 * sin(t * 18 + k)), 0)
+
+## Hides the 3D buddies of bodies not posed this frame (left the game, knocked out).
+func hide_unposed3d() -> void:
+	var f = Engine.get_frames_drawn()
+	for pid in nodes3:
+		var n = nodes3[pid]
+		if n.seen != f:
+			n.body.visible = false; n.shadow.visible = false
+			for h in n.hands: h.visible = false
+
+## The 2D overlay of a 3D body: name under the feet, stars over a stunned head.
+func overlay3d(b, y := 0.0, size := BR) -> void:
+	var foot = v3.screen(v3.p3(b.pos, y))
+	if foot == null: return
+	if b.stun > 0:
+		var top = v3.screen(v3.p3(b.pos, y + size * View3D.S * 2.5))
+		if top != null:
+			for k in 3:
+				var a2 = t * 7 + k * TAU / 3
+				Toon.star(self, top + Vector2(cos(a2) * 36, sin(a2) * 9), 11, Color("facc15"), 3)
+	Toon.text(self, b.p.name.left(8), foot + Vector2(0, 40), 24, Color.white, 0, 6)
+
 func alive_bodies() -> Array:
 	var out = []
 	for b in bodies.values():

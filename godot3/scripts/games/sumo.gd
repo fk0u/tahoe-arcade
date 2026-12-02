@@ -19,12 +19,20 @@ const MAPS = [
 	{"name": "Gunung Berapi", "art": "res://art/bg/sumo_volcano.svg", "bg": Color("2a0a0a"), "base": Color("44403c"), "ring": Color("78716c"), "edge": Color("f97316"), "dust": Color("a8a29e"), "lamp": [Color("ef4444"), Color("f59e0b")], "crowd": Color("1c0606")},
 ]
 var map = MAPS[0]
+const View3D = preload("res://scripts/games/view3d.gd")
+const TOP = 1.2   # platform height (units)
+var v3                # the 3D stage
+var nodes = {}        # pid -> {body, hands, shadow}
+var edge_node
+var danger_node
 
 func get_id() -> String: return "sumo"
 
 func setup() -> void:
 	title = "Sumo Dorong"; accent = Color("f43f5e"); rounds = 3
 	how_to = "Gerakkan stik untuk mendorong, tekan SERUDUK untuk menerjang!"
+	v3 = View3D.new(self, Color("1c1917"), center)
+	v3.aim(19.5, 16.5, 1.0)
 
 func round_start() -> void:
 	ring = 430.0; winner = null
@@ -36,6 +44,75 @@ func round_start() -> void:
 		bodies[on[i].pid] = {"pos": center + Vector2(cos(a), sin(a)) * 260, "vel": Vector2.ZERO, "stick": Vector2.ZERO, "alive": true,
 			"dash_at": -9.0, "wind": 0.0, "pop": 0.0, "p": on[i], "lean": Vector2.ZERO, "push": null, "pushed": 0.0, "stun": 0.0,
 			"teeter": 0.0, "face": (center - (center + Vector2(cos(a), sin(a)) * 260)).normalized(), "hop": 0.0}
+	_build_stage()
+
+## The 3D dohyo for the map: ground, raised ring, straw edge, crowd tiers and lanterns, plus a node per wrestler.
+func _build_stage() -> void:
+	v3.clear(); nodes.clear()
+	v3.set_sky(map.bg)
+	var b = v3.builder()
+	var ground = {"Festival Malam": Color("292524"), "Pantai Kuta": Color("fde68a"), "Puncak Salju": Color("e2e8f0"), "Gunung Berapi": Color("292524")}.get(map.name, Color("292524"))
+	var rng = RandomNumberGenerator.new()
+	rng.seed = 7
+	for i in 24:   # ground: a wide disc in wedges
+		var a0 = TAU * i / 24; var a1 = TAU * (i + 1) / 24
+		b.tri(Vector3(0, 0, 0), Vector3(cos(a0), 0, sin(a0)) * 70, Vector3(cos(a1), 0, sin(a1)) * 70, ground.darkened(0.04 * (i % 2)), false)
+	if map.name == "Pantai Kuta":
+		b.quad(Vector3(-90, 0.02, -24), Vector3(90, 0.02, -24), Vector3(90, 0.02, -90), Vector3(-90, 0.02, -90), Color("0ea5e9"), false)
+	var rr = 500 * View3D.S
+	b.cyl(Vector3(0, TOP / 2, 0), Vector3.UP, rr, TOP / 2, map.base, 24)
+	for i in 24:
+		var a0 = TAU * i / 24; var a1 = TAU * (i + 1) / 24
+		b.tri(Vector3(0, TOP + 0.01, 0), Vector3(cos(a0), 0, sin(a0)) * 480 * View3D.S + Vector3(0, TOP + 0.01, 0), Vector3(cos(a1), 0, sin(a1)) * 480 * View3D.S + Vector3(0, TOP + 0.01, 0), map.ring, false)
+	for sx in [-1, 1]:
+		b.box(Vector3(sx * 60 * View3D.S, TOP + 0.03, 0), Vector3(0.08, 0.02, 0.5), Color("78350f"))
+	# crowd tiers around, open toward the camera
+	for tier in 3:
+		var rad = 17.0 + tier * 2.4
+		var a = PI * 0.92
+		while a < PI * 2.08:
+			var p = Vector3(cos(a) * rad, 0.5 + tier * 1.1, sin(a) * rad)
+			var c = map.crowd.lightened(rng.randf_range(0.15, 0.55)) if rng.randf() < 0.7 else Toon.PLAYER[rng.randi() % 8].darkened(0.2)
+			b.ball(p + Vector3(0, 0.55, 0), Vector3(0.55, 0.6, 0.55), c, 3, 6)
+			a += rng.randf_range(0.045, 0.075)
+	for tier in 3:   # benches
+		var rad = 17.0 + tier * 2.4
+		for i in 20:
+			var a0 = PI * 0.92 + PI * 1.16 * i / 20; var a1 = PI * 0.92 + PI * 1.16 * (i + 1) / 20
+			var y = tier * 1.1 + 0.5
+			b.quad(Vector3(cos(a0) * (rad - 1), y, sin(a0) * (rad - 1)), Vector3(cos(a1) * (rad - 1), y, sin(a1) * (rad - 1)), Vector3(cos(a1) * (rad + 1), y, sin(a1) * (rad + 1)), Vector3(cos(a0) * (rad + 1), y, sin(a0) * (rad + 1)), map.base.darkened(0.2 + tier * 0.05))
+	for i in 12:   # lantern poles
+		var a = TAU * i / 12 + 0.2
+		var p = Vector3(cos(a) * 15.0, 0, sin(a) * 15.0)
+		if p.z > 6: continue
+		b.cyl(p + Vector3(0, 2.5, 0), Vector3.UP, 0.12, 2.5, Color("78350f"), 5, false)
+		b.ball(p + Vector3(0, 5.3, 0), Vector3(0.6, 0.75, 0.6), map.lamp[i % 2], 4, 7)
+	match map.name:
+		"Pantai Kuta":
+			for x in [-26, -20, 22, 28]: b.cone(Vector3(x, 0, -28), 2.5, 9, Color("15803d"), 6)
+		"Puncak Salju":
+			for k in 9: b.cone(Vector3(-40 + k * 10, 0, -40 - (k % 2) * 6), 8, 14 + (k % 3) * 4, Color("f8fafc"), 6)
+		"Gunung Berapi":
+			b.cone(Vector3(8, 0, -60), 30, 26, Color("44403c"), 8)
+			b.cone(Vector3(8, 20, -60), 7, 7, Color("f97316"), 8)
+	v3.add(b.commit(v3.mat))
+	# the straw edge (scaled to the shrinking ring) and the red danger line
+	var e = v3.builder()
+	for i in 40:
+		var a = TAU * i / 40
+		e.box(Vector3(cos(a), 0, sin(a)), Vector3(0.03, 0.06, 0.08), map.edge, Basis(Vector3.UP, -a))
+	edge_node = v3.add(e.commit(v3.mat))
+	var d = v3.builder()
+	for i in 48:
+		var a0 = TAU * i / 48; var a1 = TAU * (i + 0.6) / 48
+		d.quad(Vector3(cos(a0), 0, sin(a0)) * 10.6, Vector3(cos(a1), 0, sin(a1)) * 10.6, Vector3(cos(a1), 0, sin(a1)) * 10.9, Vector3(cos(a0), 0, sin(a0)) * 10.9, Color("ef4444"), false)
+	danger_node = v3.add(d.commit(v3.mat))
+	danger_node.translation = Vector3(0, TOP + 0.03, 0)
+	for pid in bodies:
+		var bd = bodies[pid]
+		var r = R * View3D.S
+		nodes[pid] = {"body": v3.add(v3.buddy(bd.p.color, r)), "shadow": v3.add(v3.disc_shadow(map.ring.darkened(0.35))),
+			"hands": [v3.add(v3.hand(bd.p.color, r * 0.26)), v3.add(v3.hand(bd.p.color, r * 0.26))]}
 
 func play_start() -> void:
 	Party.send_all({"v": "pad", "buttons": [{"id": "a", "label": "SERUDUK"}]})
@@ -164,7 +241,8 @@ func _step(list: Array, dt: float) -> void:
 			main.fx.burst(_screen(b.pos) + Vector2(0, 8), map.dust, 1, 120, 7)
 
 func _screen(p: Vector2) -> Vector2:
-	return center + Vector2(p.x - center.x, (p.y - center.y) * 0.72)
+	var q = v3.screen(v3.p3(p, TOP + 0.5)) if v3 else null
+	return q if q != null else p
 
 func reveal_start() -> void:
 	if winner:
@@ -174,94 +252,65 @@ func reveal_start() -> void:
 	for b in bodies.values():
 		Party.send(b.p, Party.result(0, "Menang ronde!" if b.p == winner else "Kalah ronde", "+3 poin" if b.p == winner else "", 200 if b.p == winner else 0))
 
-## Maps with painted art use it as the backdrop (drawn once into the static layer).
-func draw_back(ci: CanvasItem) -> void:
-	if map.has("art"): ci.draw_texture(art(map.art), Vector2.ZERO)
+func draw_back(_ci: CanvasItem) -> void: pass
 
 func draw_stage() -> void:
-	# a festival night: lanterns and a crowd silhouette (painted maps bring their own)
-	if not map.has("art"): draw_rect(Rect2(0, 0, 1920, 1080), map.bg)
-	for i in (0 if map.has("art") else 14):
-		var x = 70 + i * 135.0
-		draw_line(Vector2(x, 0), Vector2(x, 40 + 10 * sin(i)), Color("78350f"), 3)
-		draw_circle(Vector2(x, 70 + 10 * sin(i) + 4 * sin(t * 2 + i)), 26, map.lamp[i % 2])
-		draw_circle(Vector2(x, 70 + 10 * sin(i) + 4 * sin(t * 2 + i)), 40, Color(1, 0.6, 0.2, 0.08))
-	for i in 40:
-		var x = i * 50.0
-		draw_circle(Vector2(x, 1040 - abs(sin(t * 3 + i * 1.7)) * 10), 34, map.crowd)
-	# ring: shadow, raised platform, straw edge, shrinking danger edge
-	Toon.blob(self, center + Vector2(0, 30), 500, 500 * 0.72, map.base, 8)
-	Toon.blob(self, center, 480, 480 * 0.72, map.ring, 8)
-	var ry = 0.72
-	var edge = Toon.ellipse(center, ring, ring * ry, 64)
-	edge.append(edge[0])
-	draw_polyline(edge, map.edge, 12, true)
-	if ring < 430:
-		draw_polyline(Toon.ellipse(center, 430, 430 * ry, 64), Color(0.95, 0.25, 0.3, 0.5 + 0.3 * sin(t * 8)), 6, true)
-	draw_line(center + Vector2(-60, -20), center + Vector2(-60, 20), Color("78350f"), 8)
-	draw_line(center + Vector2(60, -20), center + Vector2(60, 20), Color("78350f"), 8)
-	for sk in skids:
-		Toon.oval(self, _screen(sk[0]), 14, 6, Color(0.42, 0.33, 0.22, 0.45 * (1.0 - sk[1] / 4.0)))
-	# wrestlers, back to front
-	var draw_list = []
+	_sync3d()
 	for b in bodies.values():
-		if b.alive: draw_list.append(b)
-	draw_list.sort_custom(self, "_by_y")
-	for b in draw_list:
-		_wrestler(b)
+		if not b.alive: continue
+		var top = v3.screen(v3.p3(b.pos, TOP + R * View3D.S * 2.6))
+		var foot = v3.screen(v3.p3(b.pos, TOP))
+		if top == null or foot == null: continue
+		if b.stun > 0:
+			for k in 3:
+				var a2 = t * 7 + k * TAU / 3
+				Toon.star(self, top + Vector2(cos(a2) * 40, sin(a2) * 10), 12, Color("facc15"), 3)
+		if t - b.dash_at > 1.1 and state == S.PLAY and b.wind <= 0:
+			draw_arc(foot, R * 0.9, 0, TAU, 28, Color(1, 1, 1, 0.45), 4, true)
+		Toon.text(self, b.p.name.left(8), foot + Vector2(0, 46), 26, Color.white, 0, 6)
 	if state == S.REVEAL:
 		var s = ("%s menang ronde!" % winner.name) if winner else "Seri!"
 		var w = Toon.text_width(s, 64) + 100
 		Toon.panel(self, Rect2(960 - w / 2, 160, w, 110), Color("facc15"), 55, 8, 10)
 		Toon.text(self, s, Vector2(960, 238), 64, Toon.INK, 0)
 
-## One wrestler: lean, crouch, arms reaching into whoever they push, flailing at the edge.
-func _wrestler(b) -> void:
-	var feet = _screen(b.pos)
-	var speed: float = min(1.0, b.vel.length() / 900.0)
-	var crouch = 0.0
-	if b.wind > 0: crouch = 1.0 - b.wind / WIND
-	var squash: float = 1.0 + speed * 0.15 + b.pop * 1.3 + crouch * 0.35
-	if b.pushed > 0: squash += 0.08
-	var hop = sin(b.hop / 0.18 * PI) * 26.0 if b.hop > 0 else 0.0
-	var wob = sin(t * 22) * 0.12 * b.teeter
-	var ang = clamp(b.lean.x * 0.5, -0.5, 0.5) + wob
-	var dir = b.push.pos - b.pos if b.push != null else b.face * R
-	var mood = 2 if b.stun > 0 else (3 if b.push != null or b.wind > 0 else (1 if b.pushed > 0 or b.teeter > 0.4 else 0))
-	var look: Vector2 = dir.normalized()
-	# shadow stays on the ground while the body hops
-	Toon.oval(self, feet + Vector2(0, 4), R * (1.0 - hop / 120.0), R * 0.3, Color(0, 0, 0, 0.25))
-	draw_set_transform(feet + Vector2(0, -hop), ang, Vector2.ONE)
-	var hand = b.p.color.lightened(0.12)
-	var mid = Vector2(0, -R * 0.95)
-	var arms = []
-	if b.push != null:
-		# both hands planted on the other buddy
-		var to = Vector2(dir.x, dir.y * 0.72).normalized().rotated(-ang)
-		for sx in [-1, 1]:
-			arms.append(mid + to * R * 1.05 + to.tangent() * sx * R * 0.38)
-	elif b.teeter > 0.2 or b.stun > 0:
-		for sx in [-1, 1]:
-			arms.append(mid + Vector2(sx * R * 1.15, -R * (0.5 + 0.35 * sin(t * 18 + sx))))
-	elif b.wind > 0:
-		var to2 = Vector2(b.face.x, b.face.y * 0.72).normalized().rotated(-ang)
-		for sx in [-1, 1]:
-			arms.append(mid - to2 * R * 0.4 + to2.tangent() * sx * R * 0.9)
-	for a in arms:   # arms behind the body on the far side would hide; draw them first, then overdraw the near ones
-		draw_line(mid, a, Toon.INK, R * 0.34)
-		draw_line(mid, a, hand, R * 0.22)
-	Toon.buddy(self, Vector2(0, -R), R, b.p.color, t, squash, look, mood, b.p.joined_at % 7)
-	for a in arms:
-		Toon.blob(self, a, R * 0.24, R * 0.24, hand, 4)
-	draw_set_transform(Vector2.ZERO, 0, Vector2.ONE)
-	if b.stun > 0:
-		for k in 3:
-			var a2 = t * 7 + k * TAU / 3
-			Toon.star(self, feet + Vector2(cos(a2) * 46, -R * 2.3 + sin(a2) * 12), 12, Color("facc15"), 3)
-	if t - b.dash_at > 1.1 and state == S.PLAY and b.wind <= 0:
-		draw_arc(feet + Vector2(0, -4), R * 1.05, 0, TAU, 32, Color(1, 1, 1, 0.45), 4, true)
-	Toon.text(self, b.p.name.left(8), feet + Vector2(0, 44), 26, Color.white, 0, 6)
-
+## Moves the 3D wrestlers to their simulated state: lean, crouch, hop, hands on whoever they push, flailing at the edge.
+func _sync3d() -> void:
+	edge_node.translation = Vector3(0, TOP + 0.05, 0)
+	edge_node.scale = Vector3.ONE * ring * View3D.S
+	danger_node.visible = ring < 430 and fmod(t * 4, 1.0) < 0.65
+	for pid in nodes:
+		var n = nodes[pid]
+		var b = bodies.get(pid)
+		var show = b != null and b.alive
+		n.body.visible = show; n.shadow.visible = show
+		for h in n.hands: h.visible = false
+		if not show: continue
+		var speed: float = min(1.0, b.vel.length() / 900.0)
+		var crouch = 1.0 - b.wind / WIND if b.wind > 0 else 0.0
+		var squash: float = 1.0 + speed * 0.12 + b.pop * 1.2 + crouch * 0.3 + (0.06 if b.pushed > 0 else 0.0)
+		var hop = sin(b.hop / 0.18 * PI) * 0.65 if b.hop > 0 else 0.0
+		var lean = clamp(b.lean.x * 0.5, -0.5, 0.5) + sin(t * 22) * 0.12 * b.teeter
+		var dir = (b.push.pos - b.pos) if b.push != null else b.face
+		var feet = v3.p3(b.pos, TOP)
+		View3D.pose(n.body, feet + Vector3(0, hop, 0), dir.normalized(), squash, lean)
+		n.shadow.transform = Transform(Basis().scaled(Vector3.ONE * R * View3D.S * (1.0 - hop * 0.3)), feet + Vector3(0, 0.02, 0))
+		var r = R * View3D.S
+		var mid = feet + Vector3(0, r * 0.95 + hop, 0)
+		var f3 = Vector3(dir.normalized().x, 0, dir.normalized().y)
+		var side = Vector3(-f3.z, 0, f3.x)
+		if b.push != null:
+			for k in 2:
+				n.hands[k].visible = true
+				n.hands[k].translation = mid + f3 * r * 1.05 + side * (k * 2 - 1) * r * 0.4
+		elif b.teeter > 0.2 or b.stun > 0:
+			for k in 2:
+				n.hands[k].visible = true
+				n.hands[k].translation = mid + side * (k * 2 - 1) * r * 1.15 + Vector3(0, r * (0.5 + 0.35 * sin(t * 18 + k)), 0)
+		elif b.wind > 0:
+			for k in 2:
+				n.hands[k].visible = true
+				n.hands[k].translation = mid - f3 * r * 0.4 + side * (k * 2 - 1) * r * 0.9
 
 static func iclamp(v, a, b): return int(clamp(v, a, b))
 static func iceil(v): return int(ceil(v))
