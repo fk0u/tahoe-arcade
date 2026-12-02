@@ -20,6 +20,13 @@ func _init() -> void:
 		l.show_behind_parent = true
 		add_child(l)
 
+## Painted art by path, kept alive for as long as this screen lives. A texture loaded inside a draw call and then
+## dropped is freed while the static layer still points at it (it renders white), so screens hold them here.
+var _art = {}
+func art(path: String) -> Texture:
+	if not _art.has(path): _art[path] = load(path)
+	return _art[path]
+
 func draw_back(_ci: CanvasItem) -> void:
 	pass
 

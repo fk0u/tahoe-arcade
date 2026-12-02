@@ -13,7 +13,7 @@ var flash_t = 0.0
 var flash_team = 0
 var _stuck = 0.0
 const MAPS = [
-	{"name": "Stadion GBK", "bg": Color("14532d"), "a": Color("16a34a"), "b": Color("15803d"), "line": Color(1, 1, 1, 0.85), "posts": []},
+	{"name": "Stadion GBK", "art": "res://art/bg/football_stadium.svg", "bg": Color("14532d"), "a": Color("16a34a"), "b": Color("15803d"), "line": Color(1, 1, 1, 0.85), "posts": []},
 	{"name": "Pantai Senggigi", "bg": Color("0284c7"), "a": Color("fde68a"), "b": Color("fcd34d"), "line": Color(1, 1, 1, 0.9), "posts": [Vector2(700, 380), Vector2(1220, 760)]},
 	{"name": "Atap Gedung", "bg": Color("1e293b"), "a": Color("475569"), "b": Color("3f4b5f"), "line": Color("facc15"), "posts": [Vector2(960, 330), Vector2(960, 810)]},
 	{"name": "Lapangan Kampung", "bg": Color("365314"), "a": Color("65a30d"), "b": Color("4d7c0f"), "line": Color(1, 1, 1, 0.7), "posts": [Vector2(560, 570), Vector2(1360, 570)]},
@@ -139,8 +139,9 @@ func reveal_start() -> void:
 
 ## The pitch, its lines and the nets never change during a match: drawn once into the backdrop layer.
 func draw_back(ci: CanvasItem) -> void:
-	ci.draw_rect(Rect2(0, 0, 1920, 1080), map.bg)
-	for i in 12:   # mowed stripes
+	if map.has("art"): ci.draw_texture(art(map.art), Vector2.ZERO)
+	else: ci.draw_rect(Rect2(0, 0, 1920, 1080), map.bg)
+	for i in (0 if map.has("art") else 12):   # mowed stripes (painted maps bring their own grass)
 		ci.draw_rect(Rect2(field.position.x + i * field.size.x / 12, field.position.y, field.size.x / 12, field.size.y), map.a if i % 2 == 0 else map.b)
 	var c = Toon.center(field)
 	var w: Color = map.line

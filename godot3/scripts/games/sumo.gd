@@ -13,7 +13,7 @@ const DASH = 1900.0       # charge speed
 const WIND = 0.14         # crouch before a charge (anticipation)
 var winner = null
 const MAPS = [
-	{"name": "Festival Malam", "bg": Color("1c1917"), "base": Color("57534e"), "ring": Color("d6b98c"), "edge": Color("fef3c7"), "dust": Color("e7d3a7"), "lamp": [Color("f97316"), Color("dc2626")], "crowd": Color("0c0a09")},
+	{"name": "Festival Malam", "art": "res://art/bg/sumo_festival.svg", "bg": Color("1c1917"), "base": Color("57534e"), "ring": Color("d6b98c"), "edge": Color("fef3c7"), "dust": Color("e7d3a7"), "lamp": [Color("f97316"), Color("dc2626")], "crowd": Color("0c0a09")},
 	{"name": "Pantai Kuta", "bg": Color("0ea5e9"), "base": Color("a16207"), "ring": Color("fde68a"), "edge": Color("ffffff"), "dust": Color("fef3c7"), "lamp": [Color("f472b6"), Color("facc15")], "crowd": Color("0369a1")},
 	{"name": "Puncak Salju", "bg": Color("1e3a5f"), "base": Color("94a3b8"), "ring": Color("e0f2fe"), "edge": Color("7dd3fc"), "dust": Color("ffffff"), "lamp": [Color("38bdf8"), Color("a5f3fc")], "crowd": Color("0f172a")},
 	{"name": "Gunung Berapi", "bg": Color("2a0a0a"), "base": Color("44403c"), "ring": Color("78716c"), "edge": Color("f97316"), "dust": Color("a8a29e"), "lamp": [Color("ef4444"), Color("f59e0b")], "crowd": Color("1c0606")},
@@ -174,10 +174,14 @@ func reveal_start() -> void:
 	for b in bodies.values():
 		Party.send(b.p, Party.result(0, "Menang ronde!" if b.p == winner else "Kalah ronde", "+3 poin" if b.p == winner else "", 200 if b.p == winner else 0))
 
+## Maps with painted art use it as the backdrop (drawn once into the static layer).
+func draw_back(ci: CanvasItem) -> void:
+	if map.has("art"): ci.draw_texture(art(map.art), Vector2.ZERO)
+
 func draw_stage() -> void:
-	# a festival night: lanterns and a crowd silhouette
-	draw_rect(Rect2(0, 0, 1920, 1080), map.bg)
-	for i in 14:
+	# a festival night: lanterns and a crowd silhouette (painted maps bring their own)
+	if not map.has("art"): draw_rect(Rect2(0, 0, 1920, 1080), map.bg)
+	for i in (0 if map.has("art") else 14):
 		var x = 70 + i * 135.0
 		draw_line(Vector2(x, 0), Vector2(x, 40 + 10 * sin(i)), Color("78350f"), 3)
 		draw_circle(Vector2(x, 70 + 10 * sin(i) + 4 * sin(t * 2 + i)), 26, map.lamp[i % 2])

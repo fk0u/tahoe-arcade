@@ -10,7 +10,7 @@ const WEAPONS = {
 	"rocket": {"name": "Roket", "cd": 1.1, "speed": 800.0, "dmg": 2, "spread": 0.0, "n": 1, "col": Color("f43f5e")},
 }
 const MAPS = [
-	{"name": "Gudang", "bg": Color("292524"), "floor": Color("57534e"), "wall": Color("a16207"), "walls": [Rect2(500, 300, 60, 260), Rect2(1240, 560, 60, 260), Rect2(830, 470, 260, 60), Rect2(300, 760, 220, 60), Rect2(1250, 300, 220, 60)]},
+	{"name": "Gudang", "art": "res://art/bg/shooter_warehouse.svg", "bg": Color("292524"), "floor": Color("57534e"), "wall": Color("a16207"), "walls": [Rect2(500, 300, 60, 260), Rect2(1240, 560, 60, 260), Rect2(830, 470, 260, 60), Rect2(300, 760, 220, 60), Rect2(1250, 300, 220, 60)]},
 	{"name": "Kota Malam", "bg": Color("0f172a"), "floor": Color("334155"), "wall": Color("6366f1"), "walls": [Rect2(420, 260, 200, 200), Rect2(1180, 260, 200, 200), Rect2(420, 680, 200, 200), Rect2(1180, 680, 200, 200), Rect2(800, 520, 120, 120)]},
 	{"name": "Hutan Pinus", "bg": Color("14532d"), "floor": Color("3f6212"), "wall": Color("166534"), "walls": [Rect2(640, 260, 80, 80), Rect2(1150, 300, 80, 80), Rect2(900, 600, 80, 80), Rect2(480, 700, 80, 80), Rect2(1340, 720, 80, 80), Rect2(1000, 380, 80, 80), Rect2(760, 820, 80, 80)]},
 ]
@@ -172,12 +172,18 @@ func bot_think(p) -> Array:
 	if near_rival and b.cd <= 0 and abs(b.face.angle_to(d)) < 0.3 and randf() < 0.5: out.append({"t": "btn", "id": "a", "down": true})
 	return out
 
-func draw_stage() -> void:
-	draw_rect(Rect2(0, 0, 1920, 1080), map.bg)
-	draw_rect(field, map.floor)
+## The floor never changes within a round: drawn once into the backdrop layer (painted art when the map has it).
+func draw_back(ci: CanvasItem) -> void:
+	if map.has("art"):
+		ci.draw_texture(art(map.art), Vector2.ZERO)
+		return
+	ci.draw_rect(Rect2(0, 0, 1920, 1080), map.bg)
+	ci.draw_rect(field, map.floor)
 	for i in 10:
-		Toon.oval(self, Vector2(field.position.x + fmod(i * 431.0, field.size.x), field.position.y + fmod(i * 257.0, field.size.y)), 110, 40, Color(0, 0, 0, 0.06))
-	draw_rect(field, Toon.INK, false, 10)
+		Toon.oval(ci, Vector2(field.position.x + fmod(i * 431.0, field.size.x), field.position.y + fmod(i * 257.0, field.size.y)), 110, 40, Color(0, 0, 0, 0.06))
+	ci.draw_rect(field, Toon.INK, false, 10)
+
+func draw_stage() -> void:
 	for r in map.walls:
 		draw_rect(Rect2(r.position + Vector2(8, 10), r.size), Color(0, 0, 0, 0.3))
 		Toon.panel(self, r, map.wall, 10, 6, 0)

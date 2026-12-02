@@ -10,7 +10,7 @@ var dmg = {}                       # pid -> damage %
 var falling = []                   # [body, t]
 var guard = {}                     # pid -> holding guard
 const MAPS = [
-	{"name": "Pulau Awan", "sky": [Color("38bdf8"), Color("e0f2fe")], "top": Color("4ade80"), "lit": Color("86efac"), "rock": Color("78716c"), "r": Vector2(720, 340)},
+	{"name": "Pulau Awan", "art": "res://art/bg/brawl_sky.svg", "sky": [Color("38bdf8"), Color("e0f2fe")], "top": Color("4ade80"), "lit": Color("86efac"), "rock": Color("78716c"), "r": Vector2(720, 340)},
 	{"name": "Pulau Senja", "sky": [Color("7c3aed"), Color("fb923c")], "top": Color("f59e0b"), "lit": Color("fcd34d"), "rock": Color("57534e"), "r": Vector2(640, 300)},
 	{"name": "Batu Es", "sky": [Color("0f172a"), Color("1e40af")], "top": Color("bae6fd"), "lit": Color("e0f2fe"), "rock": Color("475569"), "r": Vector2(780, 260)},
 	{"name": "Pulau Mungil", "sky": [Color("0ea5e9"), Color("fde68a")], "top": Color("22c55e"), "lit": Color("4ade80"), "rock": Color("92400e"), "r": Vector2(520, 290)},
@@ -109,8 +109,14 @@ func reveal_start() -> void:
 	for b in bodies.values():
 		Party.send(b.p, Party.result(0, "Menang ronde!" if b.p == winner else "Ronde selesai", "+3 poin" if b.p == winner else "", 200 if b.p == winner else 0))
 
+## The sky never changes within a round: drawn once into the backdrop layer (painted art when the map has it).
+func draw_back(ci: CanvasItem) -> void:
+	if map.has("art"):
+		ci.draw_texture(art(map.art), Vector2.ZERO)
+	else:
+		ci.draw_polygon(PoolVector2Array([Vector2(0, 0), Vector2(1920, 0), Vector2(1920, 1080), Vector2(0, 1080)]), PoolColorArray([map.sky[0], map.sky[0], map.sky[1], map.sky[1]]))
+
 func draw_stage() -> void:
-	draw_polygon(PoolVector2Array([Vector2(0, 0), Vector2(1920, 0), Vector2(1920, 1080), Vector2(0, 1080)]), PoolColorArray([map.sky[0], map.sky[0], map.sky[1], map.sky[1]]))
 	for i in 8:
 		var x = fmod(i * 330.0 + t * (20 + i * 4), 2300.0) - 200
 		Toon.oval(self, Vector2(x, 900 + (i % 3) * 50), 160, 50, Color(1, 1, 1, 0.8))

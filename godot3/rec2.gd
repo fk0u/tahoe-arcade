@@ -8,6 +8,7 @@ var game = "football"
 var n = 4
 var started = false
 var bots = 0
+var force_map = -1
 const PIDS = ["aaaa1111", "bbbb2222", "cccc3333", "dddd4444"]
 const NAMES = ["Andi", "Rina", "Bayu", "Sari"]
 func _init():
@@ -15,6 +16,7 @@ func _init():
 		if a.begins_with("--game="): game = a.substr(7)
 		if a.begins_with("--n="): n = int(a.substr(4))
 		if a.begins_with("--bots="): bots = int(a.substr(7))
+		if a.begins_with("--map="): force_map = int(a.substr(6))
 	main = load("res://main.tscn").instance()
 	root.add_child(main)
 func _idle(_d):
@@ -32,6 +34,12 @@ func _idle(_d):
 	if f == 20:
 		main._swap(game, {})
 		var sc = main.screen
+		if force_map >= 0 and "MAPS" in sc:
+			sc.map = sc.MAPS[force_map]
+			if "island" in sc and sc.map.has("r"): sc.island = sc.map.r
+			if sc.has_method("round_start") and game in ["tank", "shooter"]:
+				sc.crates = sc.map.layout.duplicate() if game == "tank" else sc.crates
+			sc.static_dirty = true
 		sc.set_state(sc.S.PLAY)
 		sc.state_t = 1.0
 		started = true

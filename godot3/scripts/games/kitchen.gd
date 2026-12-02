@@ -201,15 +201,9 @@ func _find(kind: String, item: String):
 		if s.kind == kind and (item == "" or s.item == item): return s
 	return null
 
-## The floor never changes: drawn once into the static backdrop layer.
+## The painted kitchen (walls, counters, tiled floor) never changes: drawn once into the static backdrop layer.
 func draw_back(ci: CanvasItem) -> void:
-	ci.draw_rect(Rect2(0, 0, 1920, 1080), Color("431407"))
-	ci.draw_rect(field, Color("fef3c7"))
-	var cw = 70.0
-	for r in int(field.size.y / cw) + 1:
-		for c in int(field.size.x / cw) + 1:
-			if (r + c) % 2 == 0: ci.draw_rect(Rect2(field.position + Vector2(c, r) * cw, Vector2(cw, cw)).clip(field), Color("fde68a"))
-	ci.draw_rect(field, Toon.INK, false, 10)
+	ci.draw_texture(preload("res://art/bg/kitchen.svg"), Vector2.ZERO)
 
 func draw_stage() -> void:
 	for s in stations:
