@@ -35,7 +35,7 @@ jobs:
           base=https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}-stable
           curl -fsSL -o godot.zip "$base/Godot_v${GODOT_VERSION}-stable_linux_headless.64.zip"
           curl -fsSL -o templates.tpz "$base/Godot_v${GODOT_VERSION}-stable_export_templates.tpz"
-          unzip -q godot.zip && mv Godot_v${GODOT_VERSION}-stable_linux_headless.64 godot && chmod +x godot
+          unzip -q godot.zip && mv Godot_v${GODOT_VERSION}-stable_linux_headless.64 "$RUNNER_TEMP/godot3-bin" && chmod +x "$RUNNER_TEMP/godot3-bin"
           mkdir -p ~/.local/share/godot/templates
           unzip -q templates.tpz -d ~/.local/share/godot/templates
           mv ~/.local/share/godot/templates/templates ~/.local/share/godot/templates/${GODOT_VERSION}.stable
@@ -92,9 +92,9 @@ jobs:
       - name: Export APK
         run: |
           mkdir -p dist
-          ./godot --path godot3 --editor --quit >/dev/null 2>&1 || true   # first run imports the project
+          "$RUNNER_TEMP/godot3-bin" --path godot3 --editor --quit >/dev/null 2>&1 || true   # first run imports the project
           if [[ "$GITHUB_REF" == refs/tags/v* ]]; then mode=--export; else mode=--export-debug; fi
-          ./godot --path godot3 $mode "Android TV" "$PWD/dist/TahoeArcade-Android-TV.apk"
+          "$RUNNER_TEMP/godot3-bin" --path godot3 $mode "Android TV" "$PWD/dist/TahoeArcade-Android-TV.apk"
           test -s dist/TahoeArcade-Android-TV.apk
           (cd dist && sha256sum TahoeArcade-Android-TV.apk > SHA256SUMS)
 
