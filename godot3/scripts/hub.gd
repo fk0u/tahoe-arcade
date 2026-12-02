@@ -19,6 +19,7 @@ const GAMES = [
 	{"id": "bounce", "name": "Pantul Bola", "tag": "Party · bola", "desc": "Tiap pemain menjaga gawang di tepi arena. Bola makin banyak, jangan kebobolan!", "color": Color("06b6d4")},
 	{"id": "paint", "name": "Cat Wilayah", "tag": "Party · cat", "desc": "Jalan dan semprot cat. Wilayah warnamu paling luas, kamu menang.", "color": Color("ec4899")},
 	{"id": "kitchen", "name": "Dapur Masak", "tag": "Party · masak", "desc": "Ambil bahan, masak di kompor, antar Burger dan Nasi Telur sebelum pesanan batal.", "color": Color("f97316")},
+	{"id": "kart", "name": "Tahoe Kart", "tag": "Party · balap 3D", "desc": "Balap kart 3D di Pantai Tahoe: miringkan HP untuk setir, drift untuk turbo, kotak hadiah berisi item. Aturan kart dari OpenWii (MIT, Patrick Sun).", "color": Color("f43f5e")},
 	{"id": "city", "name": "Kota Tahoe", "tag": "Party · kota", "desc": "Kota terbuka: naik mobil, antar paket, kabur dari polisi. Setir dengan memiringkan HP! Kode mengemudi dari GTA Times Square (MIT, Patrick Sun).", "color": Color("facc15")},
 	{"id": "drift", "name": "Tahoe Drift", "tag": "Solo · remote TV", "desc": "Salip mobil di jalan raya, ambil koin, pakai nitro.", "color": Color("f97316")},
 ]
@@ -250,6 +251,11 @@ func _icon(ci: CanvasItem, id: String, c: Vector2, s: float) -> void:
 		"kitchen":
 			ci.draw_circle(c, s * 0.5, Color("374151"))
 			ci.draw_circle(c, s * 0.3, Color("b91c1c"))
+		"kart":
+			ci.draw_colored_polygon(Toon.rounded(Rect2(c + Vector2(-s * 0.6, -s * 0.25), Vector2(s * 1.2, s * 0.45)), s * 0.15, 3), Color("f43f5e"))
+			ci.draw_circle(c + Vector2(-s * 0.38, s * 0.25), s * 0.16, Toon.INK)
+			ci.draw_circle(c + Vector2(s * 0.38, s * 0.25), s * 0.16, Toon.INK)
+			ci.draw_circle(c + Vector2(0, -s * 0.38), s * 0.22, Color("fda4af"))
 		"city":
 			ci.draw_rect(Rect2(c - Vector2(s * 0.7, s * 0.45), Vector2(s * 1.4, s * 0.9)), Color("3f4655"))
 			ci.draw_line(c + Vector2(-s * 0.7, 0), c + Vector2(s * 0.7, 0), Color("facc15"), s * 0.06)

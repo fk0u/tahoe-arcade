@@ -21,6 +21,7 @@ const GAMES = [
 	{"id": "paint", "name": "Cat Wilayah", "desc": "Cat lantai paling luas", "color": Color("ec4899")},
 	{"id": "kitchen", "name": "Dapur Masak", "desc": "Masak dan antar pesanan", "color": Color("f97316")},
 	{"id": "city", "name": "Kota Tahoe", "desc": "Antar paket, kabur dari polisi", "color": Color("facc15")},
+	{"id": "kart", "name": "Tahoe Kart", "desc": "Balap kart 3D, setir pakai HP", "color": Color("f43f5e")},
 ]
 const COLS = 5   # game grid columns
 
@@ -295,6 +296,10 @@ func _mini(id: String, c: Vector2, sel: bool) -> void:
 			draw_rect(Rect2(c - Vector2(60, 40), Vector2(120, 80)), Color("3f4655"))
 			draw_line(c + Vector2(-60, 0), c + Vector2(60, 0), Color("facc15"), 6)
 			draw_colored_polygon(Toon.rounded(Rect2(c + Vector2(-30 + sin(a * 2) * 20, -26), Vector2(60, 34)), 10, 2), Color("ef4444"))
+		"kart":
+			draw_colored_polygon(Toon.rounded(Rect2(c + Vector2(-46, -20 - abs(sin(a * 6)) * 4), Vector2(92, 36)), 14, 3), Color("f43f5e"))
+			draw_circle(c + Vector2(-30, 18), 13, Toon.INK); draw_circle(c + Vector2(30, 18), 13, Toon.INK)
+			draw_circle(c + Vector2(0, -30), 18, Color("fda4af"))
 		"race":
 			Toon.mascot(self, c + Vector2(sin(a * 2) * 20, -abs(sin(a * 12)) * 10), 36, Toon.PLAYER[4], t, 1.0, Vector2(1, 0), 3)
 

@@ -23,6 +23,7 @@ const SCREENS = {
 	"paint": "res://scripts/games/paint.gd",
 	"kitchen": "res://scripts/games/kitchen.gd",
 	"city": "res://scripts/games/city.gd",
+	"kart": "res://scripts/games/kart.gd",
 	"results": "res://scripts/results.gd",
 }
 enum Tier { SMALL, MEDIUM, LARGE }
