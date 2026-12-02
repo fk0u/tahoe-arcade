@@ -11,6 +11,11 @@ on:
     branches: ["main"]
     tags: ["v*"]
   workflow_dispatch:
+    inputs:
+      signed:
+        description: "Build a release-signed APK (a test of the signing key; nothing is published)"
+        type: boolean
+        default: false
 
 permissions:
   contents: write
@@ -66,7 +71,7 @@ jobs:
           echo "versionName $v, versionCode $code"
 
       - name: Release signing key
-        if: startsWith(github.ref, 'refs/tags/v')
+        if: startsWith(github.ref, 'refs/tags/v') || inputs.signed
         env:
           KEYSTORE_B64: ${{ secrets.ARCADE_KEYSTORE_BASE64 }}
           KEYSTORE_PASS: ${{ secrets.ARCADE_KEYSTORE_PASSWORD }}
@@ -93,7 +98,7 @@ jobs:
         run: |
           mkdir -p dist
           "$RUNNER_TEMP/godot3-bin" --path godot3 --editor --quit >/dev/null 2>&1 || true   # first run imports the project
-          if [[ "$GITHUB_REF" == refs/tags/v* ]]; then mode=--export; else mode=--export-debug; fi
+          if [[ "$GITHUB_REF" == refs/tags/v* || "${{ inputs.signed }}" == "true" ]]; then mode=--export; else mode=--export-debug; fi
           "$RUNNER_TEMP/godot3-bin" --path godot3 $mode "Android TV" "$PWD/dist/TahoeArcade-Android-TV.apk"
           test -s dist/TahoeArcade-Android-TV.apk
           (cd dist && sha256sum TahoeArcade-Android-TV.apk > SHA256SUMS)
