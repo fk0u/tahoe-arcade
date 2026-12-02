@@ -14,9 +14,9 @@ const WIND = 0.14         # crouch before a charge (anticipation)
 var winner = null
 const MAPS = [
 	{"name": "Festival Malam", "art": "res://art/bg/sumo_festival.svg", "bg": Color("1c1917"), "base": Color("57534e"), "ring": Color("d6b98c"), "edge": Color("fef3c7"), "dust": Color("e7d3a7"), "lamp": [Color("f97316"), Color("dc2626")], "crowd": Color("0c0a09")},
-	{"name": "Pantai Kuta", "bg": Color("0ea5e9"), "base": Color("a16207"), "ring": Color("fde68a"), "edge": Color("ffffff"), "dust": Color("fef3c7"), "lamp": [Color("f472b6"), Color("facc15")], "crowd": Color("0369a1")},
-	{"name": "Puncak Salju", "bg": Color("1e3a5f"), "base": Color("94a3b8"), "ring": Color("e0f2fe"), "edge": Color("7dd3fc"), "dust": Color("ffffff"), "lamp": [Color("38bdf8"), Color("a5f3fc")], "crowd": Color("0f172a")},
-	{"name": "Gunung Berapi", "bg": Color("2a0a0a"), "base": Color("44403c"), "ring": Color("78716c"), "edge": Color("f97316"), "dust": Color("a8a29e"), "lamp": [Color("ef4444"), Color("f59e0b")], "crowd": Color("1c0606")},
+	{"name": "Pantai Kuta", "art": "res://art/bg/sumo_beach.svg", "bg": Color("0ea5e9"), "base": Color("a16207"), "ring": Color("fde68a"), "edge": Color("ffffff"), "dust": Color("fef3c7"), "lamp": [Color("f472b6"), Color("facc15")], "crowd": Color("0369a1")},
+	{"name": "Puncak Salju", "art": "res://art/bg/sumo_snow.svg", "bg": Color("1e3a5f"), "base": Color("94a3b8"), "ring": Color("e0f2fe"), "edge": Color("7dd3fc"), "dust": Color("ffffff"), "lamp": [Color("38bdf8"), Color("a5f3fc")], "crowd": Color("0f172a")},
+	{"name": "Gunung Berapi", "art": "res://art/bg/sumo_volcano.svg", "bg": Color("2a0a0a"), "base": Color("44403c"), "ring": Color("78716c"), "edge": Color("f97316"), "dust": Color("a8a29e"), "lamp": [Color("ef4444"), Color("f59e0b")], "crowd": Color("1c0606")},
 ]
 var map = MAPS[0]
 

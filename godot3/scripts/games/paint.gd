@@ -153,8 +153,8 @@ func draw_stage() -> void:
 	draw_rect(field, Toon.INK, false, 10)
 	for k in buckets:
 		var bob = sin(t * 4 + k.x) * 6
-		Toon.panel(self, Rect2(k + Vector2(-26, -30 + bob), Vector2(52, 56)), Color("f472b6"), 10, 5, 4)
-		Toon.oval(self, k + Vector2(0, -28 + bob), 22, 8, Color("a855f7"))
+		Toon.oval(self, k + Vector2(0, 30), 30, 10, Color(0, 0, 0, 0.3))
+		draw_texture_rect(art("res://art/props/ember.svg"), Rect2(k + Vector2(-34, -40 + bob), Vector2(68, 68)), false)
 	for b in draw_order(): draw_body(b, b.face * BR * 1.3 if b.act > 0 else Vector2.ZERO)
 	# coverage bars
 	var y = 190.0

@@ -14,9 +14,9 @@ var flash_team = 0
 var _stuck = 0.0
 const MAPS = [
 	{"name": "Stadion GBK", "art": "res://art/bg/football_stadium.svg", "bg": Color("14532d"), "a": Color("16a34a"), "b": Color("15803d"), "line": Color(1, 1, 1, 0.85), "posts": []},
-	{"name": "Pantai Senggigi", "bg": Color("0284c7"), "a": Color("fde68a"), "b": Color("fcd34d"), "line": Color(1, 1, 1, 0.9), "posts": [Vector2(700, 380), Vector2(1220, 760)]},
-	{"name": "Atap Gedung", "bg": Color("1e293b"), "a": Color("475569"), "b": Color("3f4b5f"), "line": Color("facc15"), "posts": [Vector2(960, 330), Vector2(960, 810)]},
-	{"name": "Lapangan Kampung", "bg": Color("365314"), "a": Color("65a30d"), "b": Color("4d7c0f"), "line": Color(1, 1, 1, 0.7), "posts": [Vector2(560, 570), Vector2(1360, 570)]},
+	{"name": "Pantai Senggigi", "art": "res://art/bg/football_beach.svg", "bg": Color("0284c7"), "a": Color("fde68a"), "b": Color("fcd34d"), "line": Color(1, 1, 1, 0.9), "posts": [Vector2(700, 380), Vector2(1220, 760)]},
+	{"name": "Atap Gedung", "art": "res://art/bg/football_rooftop.svg", "bg": Color("1e293b"), "a": Color("475569"), "b": Color("3f4b5f"), "line": Color("facc15"), "posts": [Vector2(960, 330), Vector2(960, 810)]},
+	{"name": "Lapangan Kampung", "art": "res://art/bg/football_kampung.svg", "bg": Color("365314"), "a": Color("65a30d"), "b": Color("4d7c0f"), "line": Color(1, 1, 1, 0.7), "posts": [Vector2(560, 570), Vector2(1360, 570)]},
 ]
 var map = MAPS[0]
 const TEAM_COL = [Color("38bdf8"), Color("f43f5e")]

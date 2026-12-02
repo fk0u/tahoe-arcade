@@ -205,20 +205,27 @@ func _find(kind: String, item: String):
 func draw_back(ci: CanvasItem) -> void:
 	ci.draw_texture(preload("res://art/bg/kitchen.svg"), Vector2.ZERO)
 
+## An ingredient as its painted icon. "+" is cooked, "!" is burnt (the cooked icon darkened).
+func _icon(it: String, c: Vector2, size: float) -> void:
+	var base = it.trim_suffix("+").trim_suffix("!")
+	var cooked = it.ends_with("+") or it.ends_with("!")
+	var file = base + ("_matang" if cooked and ITEM[base].get("cook", false) else "")
+	var mod = Color(0.25, 0.22, 0.2) if it.ends_with("!") else Color.white
+	draw_texture_rect(art("res://art/props/%s.svg" % file), Rect2(c - Vector2(size, size) / 2, Vector2(size, size)), false, mod)
+
 func draw_stage() -> void:
 	for s in stations:
 		match s.kind:
 			"crate":
 				Toon.panel(self, Rect2(s.pos - Vector2(56, 40), Vector2(112, 80)), Color("92400e"), 12, 5, 6)
-				draw_circle(s.pos + Vector2(0, -4), 24, ITEM[s.item].col)
+				_icon(s.item, s.pos + Vector2(0, -2), 64)
 				Toon.text(self, ITEM[s.item].name, s.pos + Vector2(0, 62), 22, Color.white, 0, 6)
 			"stove":
 				Toon.panel(self, Rect2(s.pos - Vector2(46, 56), Vector2(92, 112)), Color("374151"), 12, 5, 6)
 				draw_circle(s.pos, 32, Color("111827"))
 				if s.item != "":
 					var k = min(1.0, s.t / COOK_TIME)
-					var col: Color = ITEM[s.item].col.darkened(0.5 * k) if s.t < BURN_TIME else Color("1c1917")
-					draw_circle(s.pos, 22, col)
+					_icon(s.item + ("!" if s.t >= BURN_TIME else ("+" if s.t >= COOK_TIME else "")), s.pos, 50)
 					draw_arc(s.pos, 42, -PI / 2, -PI / 2 + TAU * k, 24, Color("22c55e") if s.t < BURN_TIME else Color("ef4444"), 6, true)
 					if s.t >= COOK_TIME and s.t < BURN_TIME: Toon.text(self, "MATANG", s.pos + Vector2(0, -60), 22, Color("22c55e"), 0, 6)
 					elif s.t >= BURN_TIME: Toon.text(self, "GOSONG", s.pos + Vector2(0, -60), 22, Color("ef4444"), 0, 6)
@@ -237,11 +244,7 @@ func draw_stage() -> void:
 		Toon.oval(self, pp, 30, 14, Color.white)
 		var plate: Array = plates.get(b.p.pid, [])
 		for k in plate.size():
-			var it: String = plate[k]
-			var base = it.trim_suffix("+").trim_suffix("!")
-			var col: Color = ITEM[base].col if not it.ends_with("!") else Color("1c1917")
-			if it.ends_with("+"): col = col.darkened(0.35)
-			draw_circle(pp + Vector2(-14 + k * 14, -4 - k * 3), 11, col)
+			_icon(plate[k], pp + Vector2(-16 + k * 16, -8 - k * 4), 30)
 	# order tickets over the hatch
 	var x = field.end.x + 70.0
 	for k in orders.size():
@@ -253,8 +256,7 @@ func draw_stage() -> void:
 		Toon.text(self, "%s  +%d" % [r.name, r.pts], Vector2(x - 40, y + 36), 24, Toon.INK, -1)
 		for n in r.need.size():
 			var it: String = r.need[n]
-			draw_circle(Vector2(x - 20 + n * 46, y + 70), 16, ITEM[it.trim_suffix("+")].col.darkened(0.35 if it.ends_with("+") else 0.0))
-			if it.ends_with("+"): Toon.text(self, "~", Vector2(x - 20 + n * 46, y + 104), 20, Color("ea580c"), 0)
+			_icon(it, Vector2(x - 20 + n * 50, y + 76), 40)
 		draw_rect(Rect2(x - 46, y + 112, 252 * left, 8), Color("22c55e") if left > 0.3 else Color("ef4444"))
 	# chef scores
 	var sx = 180.0

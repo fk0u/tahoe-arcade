@@ -49,7 +49,7 @@ func _idle(_d):
 	if f % (30 if game in ["cards", "chess", "tycoon", "kitchen"] else 6) == 0 and shots.size() < 48:
 		var img = root.get_texture().get_data()
 		img.flip_y()
-		if shots.size() == 24: img.save_png("res://../build/rec/full-%s.png" % game)
+		if shots.size() == 24: img.save_png("res://../build/rec/full-%s%s.png" % [game, ("-m%d" % force_map) if force_map >= 0 else ""])
 		img.resize(480, 270)
 		shots.append(img)
 	if shots.size() >= 48:

@@ -11,9 +11,9 @@ var falling = []                   # [body, t]
 var guard = {}                     # pid -> holding guard
 const MAPS = [
 	{"name": "Pulau Awan", "art": "res://art/bg/brawl_sky.svg", "sky": [Color("38bdf8"), Color("e0f2fe")], "top": Color("4ade80"), "lit": Color("86efac"), "rock": Color("78716c"), "r": Vector2(720, 340)},
-	{"name": "Pulau Senja", "sky": [Color("7c3aed"), Color("fb923c")], "top": Color("f59e0b"), "lit": Color("fcd34d"), "rock": Color("57534e"), "r": Vector2(640, 300)},
-	{"name": "Batu Es", "sky": [Color("0f172a"), Color("1e40af")], "top": Color("bae6fd"), "lit": Color("e0f2fe"), "rock": Color("475569"), "r": Vector2(780, 260)},
-	{"name": "Pulau Mungil", "sky": [Color("0ea5e9"), Color("fde68a")], "top": Color("22c55e"), "lit": Color("4ade80"), "rock": Color("92400e"), "r": Vector2(520, 290)},
+	{"name": "Pulau Senja", "art": "res://art/bg/brawl_sunset.svg", "sky": [Color("7c3aed"), Color("fb923c")], "top": Color("f59e0b"), "lit": Color("fcd34d"), "rock": Color("57534e"), "r": Vector2(640, 300)},
+	{"name": "Batu Es", "art": "res://art/bg/brawl_ice.svg", "sky": [Color("0f172a"), Color("1e40af")], "top": Color("bae6fd"), "lit": Color("e0f2fe"), "rock": Color("475569"), "r": Vector2(780, 260)},
+	{"name": "Pulau Mungil", "art": "res://art/bg/brawl_tiny.svg", "sky": [Color("0ea5e9"), Color("fde68a")], "top": Color("22c55e"), "lit": Color("4ade80"), "rock": Color("92400e"), "r": Vector2(520, 290)},
 ]
 var map = MAPS[0]
 

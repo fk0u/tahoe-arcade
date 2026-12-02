@@ -8,9 +8,9 @@ var crates = []    # Rect2
 var marks = []     # [pos, age] scorch marks
 const MAPS = [
 	{"name": "Gurun", "art": "res://art/bg/tank_desert.svg", "bg": Color("3f3a2e"), "ground": Color("d6b98c"), "crate": Color("b45309"), "layout": [Rect2(560, 330, 110, 110), Rect2(1250, 330, 110, 110), Rect2(560, 690, 110, 110), Rect2(1250, 690, 110, 110), Rect2(905, 515, 110, 110)]},
-	{"name": "Kota Tua", "bg": Color("1f2937"), "ground": Color("9ca3af"), "crate": Color("7f1d1d"), "layout": [Rect2(400, 300, 260, 90), Rect2(1260, 300, 260, 90), Rect2(400, 750, 260, 90), Rect2(1260, 750, 260, 90), Rect2(910, 420, 100, 300)]},
-	{"name": "Hutan", "bg": Color("14532d"), "ground": Color("4d7c0f"), "crate": Color("713f12"), "layout": [Rect2(600, 250, 90, 90), Rect2(820, 600, 90, 90), Rect2(1100, 380, 90, 90), Rect2(1300, 720, 90, 90), Rect2(450, 720, 90, 90), Rect2(1500, 300, 90, 90), Rect2(980, 820, 90, 90)]},
-	{"name": "Salju", "bg": Color("1e3a5f"), "ground": Color("e2e8f0"), "crate": Color("0369a1"), "layout": [Rect2(700, 470, 520, 70), Rect2(700, 600, 520, 70)]},
+	{"name": "Kota Tua", "art": "res://art/bg/tank_oldtown.svg", "bg": Color("1f2937"), "ground": Color("9ca3af"), "crate": Color("7f1d1d"), "layout": [Rect2(400, 300, 260, 90), Rect2(1260, 300, 260, 90), Rect2(400, 750, 260, 90), Rect2(1260, 750, 260, 90), Rect2(910, 420, 100, 300)]},
+	{"name": "Hutan", "art": "res://art/bg/tank_forest.svg", "bg": Color("14532d"), "ground": Color("4d7c0f"), "crate": Color("713f12"), "layout": [Rect2(600, 250, 90, 90), Rect2(820, 600, 90, 90), Rect2(1100, 380, 90, 90), Rect2(1300, 720, 90, 90), Rect2(450, 720, 90, 90), Rect2(1500, 300, 90, 90), Rect2(980, 820, 90, 90)]},
+	{"name": "Salju", "art": "res://art/bg/tank_snow.svg", "bg": Color("1e3a5f"), "ground": Color("e2e8f0"), "crate": Color("0369a1"), "layout": [Rect2(700, 470, 520, 70), Rect2(700, 600, 520, 70)]},
 ]
 var map = MAPS[0]
 
@@ -140,9 +140,13 @@ func draw_stage() -> void:
 	for m in marks:
 		Toon.oval(self, m[0], 46, 24, Color(0.1, 0.08, 0.05, 0.35 * max(0.0, 1.0 - m[1] / 20.0)))
 	for r in crates:
-		Toon.panel(self, r, map.crate, 12, 6, 8)
-		draw_line(r.position + Vector2(14, 14), r.end - Vector2(14, 14), map.crate.darkened(0.4), 8)
-		draw_line(Vector2(r.end.x - 14, r.position.y + 14), Vector2(r.position.x + 14, r.end.y - 14), map.crate.darkened(0.4), 8)
+		if abs(r.size.x - r.size.y) < 12:   # square blocks are wooden crates; long ones stay walls in the map's colour
+			draw_rect(Rect2(r.position + Vector2(8, 10), r.size), Color(0, 0, 0, 0.3))
+			draw_texture_rect(art("res://art/props/peti.svg"), r, false)
+		else:
+			Toon.panel(self, r, map.crate, 12, 6, 8)
+			draw_line(r.position + Vector2(14, 14), r.end - Vector2(14, 14), map.crate.darkened(0.4), 8)
+			draw_line(Vector2(r.end.x - 14, r.position.y + 14), Vector2(r.position.x + 14, r.end.y - 14), map.crate.darkened(0.4), 8)
 	for b in draw_order():
 		_tank(b)
 	for s in shells:

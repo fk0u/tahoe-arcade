@@ -11,8 +11,8 @@ const WEAPONS = {
 }
 const MAPS = [
 	{"name": "Gudang", "art": "res://art/bg/shooter_warehouse.svg", "bg": Color("292524"), "floor": Color("57534e"), "wall": Color("a16207"), "walls": [Rect2(500, 300, 60, 260), Rect2(1240, 560, 60, 260), Rect2(830, 470, 260, 60), Rect2(300, 760, 220, 60), Rect2(1250, 300, 220, 60)]},
-	{"name": "Kota Malam", "bg": Color("0f172a"), "floor": Color("334155"), "wall": Color("6366f1"), "walls": [Rect2(420, 260, 200, 200), Rect2(1180, 260, 200, 200), Rect2(420, 680, 200, 200), Rect2(1180, 680, 200, 200), Rect2(800, 520, 120, 120)]},
-	{"name": "Hutan Pinus", "bg": Color("14532d"), "floor": Color("3f6212"), "wall": Color("166534"), "walls": [Rect2(640, 260, 80, 80), Rect2(1150, 300, 80, 80), Rect2(900, 600, 80, 80), Rect2(480, 700, 80, 80), Rect2(1340, 720, 80, 80), Rect2(1000, 380, 80, 80), Rect2(760, 820, 80, 80)]},
+	{"name": "Kota Malam", "art": "res://art/bg/shooter_night_city.svg", "bg": Color("0f172a"), "floor": Color("334155"), "wall": Color("6366f1"), "walls": [Rect2(420, 260, 200, 200), Rect2(1180, 260, 200, 200), Rect2(420, 680, 200, 200), Rect2(1180, 680, 200, 200), Rect2(800, 520, 120, 120)]},
+	{"name": "Hutan Pinus", "art": "res://art/bg/shooter_pine_forest.svg", "bg": Color("14532d"), "floor": Color("3f6212"), "wall": Color("166534"), "walls": [Rect2(640, 260, 80, 80), Rect2(1150, 300, 80, 80), Rect2(900, 600, 80, 80), Rect2(480, 700, 80, 80), Rect2(1340, 720, 80, 80), Rect2(1000, 380, 80, 80), Rect2(760, 820, 80, 80)]},
 ]
 var map = MAPS[0]
 var shots = []      # {pos, vel, owner, dmg, rocket, col, life}
@@ -189,8 +189,8 @@ func draw_stage() -> void:
 		Toon.panel(self, r, map.wall, 10, 6, 0)
 	for c in crates:
 		var bob = sin(t * 4 + c.pos.x) * 6
-		Toon.panel(self, Rect2(c.pos + Vector2(-26, -26 + bob), Vector2(52, 52)), WEAPONS[c.w].col, 10, 5, 6)
-		Toon.text(self, WEAPONS[c.w].name[0], c.pos + Vector2(0, 12 + bob), 32, Toon.INK, 0)
+		Toon.oval(self, c.pos + Vector2(0, 30), 30, 10, Color(0, 0, 0, 0.3))
+		draw_texture_rect(art("res://art/props/%s.svg" % c.w), Rect2(c.pos + Vector2(-32, -32 + bob), Vector2(64, 64)), false)
 	for b in draw_order():
 		var pid = b.p.pid
 		if shield.get(pid, -1.0) > state_t: draw_arc(b.pos, BR * 1.5, 0, TAU, 32, Color(0.5, 0.9, 1.0, 0.6 + 0.3 * sin(t * 12)), 6, true)

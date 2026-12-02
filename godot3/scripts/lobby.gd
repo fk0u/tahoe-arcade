@@ -226,7 +226,8 @@ func _draw() -> void:
 		if ranked:
 			Toon.panel(self, Rect2(pos.x - 52, pos.y - 24 - 70, 34, 34), Color("facc15") if i == 0 else Color("e2e8f0"), 17, 4, 0)
 			Toon.text(self, str(i + 1), Vector2(pos.x - 35, pos.y - 66), 24, Toon.INK, 0)
-			Toon.text(self, "%d poin · %d menang" % [p.total, p.wins], pos + Vector2(0, 122), 20, Color("facc15"), 0, 4)
+			Toon.text(self, "%d poin" % p.total, pos + Vector2(0, 120), 20, Color("facc15"), 0, 4)
+			Toon.text(self, "%d menang" % p.wins, pos + Vector2(0, 144), 18, Color("e2e8f0"), 0, 4)
 	Toon.text(self, "Panah: pilih game  ·  Bawah: lawan AI  ·  OK mulai  ·  BACK keluar", Vector2(1270, 1050), 26, Color(1, 1, 1, 0.55), 0)
 	if not Room.online and Room.code != "":
 		Toon.text(self, "Menyambung ulang...", Vector2(1830, 100), 30, Color("f43f5e"), 1, 6)
