@@ -3,8 +3,8 @@ extends Reference
 ## the track frame (position, forward, right) that both the simulation and the mesh builder use. Metres, y up,
 ## forward = (sin h, 0, -cos h) like the OpenWii kart rules this game ports (MIT, Patrick Sun).
 
-const ROAD_HALF = 9.0
-const WALL_HALF = 12.5
+var ROAD_HALF = 9.0
+var WALL_HALF = 12.5
 const STEP = 1.0
 # x, z, height: start straight on the left, a climb over the dunes, a hairpin by the sea and the pier sweep home
 const CONTROL = [
@@ -19,14 +19,17 @@ var right = []    # unit right (Vector3, flat)
 var length = 0.0
 var n = 0
 
-func _init() -> void:
+func _init(ctrl = null, road := 9.0, wall := 12.5) -> void:
+	ROAD_HALF = road; WALL_HALF = wall
 	var raw = []
 	var c = []
-	for p in CONTROL: c.append(Vector3(p[0], p[2], p[1]))
+	for p in (ctrl if ctrl != null else CONTROL): c.append(Vector3(p[0], p[2], p[1]))
 	var m = c.size()
 	for i in m:
 		for j in 40:
-			raw.append(_cat(c[(i + m - 1) % m], c[i], c[(i + 1) % m], c[(i + 2) % m], j / 40.0))
+			var q = _cat(c[(i + m - 1) % m], c[i], c[(i + 1) % m], c[(i + 2) % m], j / 40.0)
+			q.y = max(0.0, q.y)   # the spline overshoots below the ground after a crest
+			raw.append(q)
 	# resample at an even STEP so index = distance
 	var acc = [0.0]
 	for i in range(1, raw.size() + 1):

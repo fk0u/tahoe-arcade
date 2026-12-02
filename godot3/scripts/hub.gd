@@ -9,7 +9,7 @@ const GAMES = [
 	{"id": "race", "name": "Balap Ketuk", "tag": "Party · balap", "desc": "Ketuk secepatnya, nyalakan turbo, juara di garis finis.", "color": Color("a855f7")},
 	{"id": "football", "name": "Sepak Bola", "tag": "Party · tim", "desc": "Dua tim berebut satu bola. Giring, tendang, cetak gol!", "color": Color("22c55e")},
 	{"id": "tank", "name": "Tank Buddy", "tag": "Party · tembak", "desc": "Tank mungil, peluru memantul di dinding. Tiga kena, hancur.", "color": Color("84cc16")},
-	{"id": "rally", "name": "Reli Mini", "tag": "Party · balap", "desc": "Mobil mini di sirkuit tanah. Ngepot di tikungan, tiga putaran.", "color": Color("f97316")},
+	{"id": "rally", "name": "Reli 3D", "tag": "Party · balap 3D", "desc": "Mobil reli 3D di jalan tanah licin: Sentul, Gurun Merah, atau Jalur Salju. Miringkan HP untuk setir, ngepot di tikungan.", "color": Color("f97316")},
 	{"id": "brawl", "name": "Adu Jotos", "tag": "Party · duel", "desc": "Pukul lawan sampai terlempar dari pulau melayang.", "color": Color("eab308")},
 	{"id": "cards", "name": "Kartu Warna", "tag": "Party · kartu", "desc": "Samakan warna atau simbol, lempar kartu aksi, habiskan kartu duluan.", "color": Color("ef4444")},
 	{"id": "chess", "name": "Catur", "tag": "2 pemain · papan", "desc": "Catur lengkap: rokade, en passant, promosi. Lawan teman atau AI.", "color": Color("a16207")},

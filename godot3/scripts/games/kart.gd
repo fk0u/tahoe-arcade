@@ -8,14 +8,24 @@ extends "res://scripts/games/party_game.gd"
 const KTrack = preload("res://scripts/games/kart/track.gd")
 const KBuild = preload("res://scripts/games/kart/build.gd")
 const KScene = preload("res://scripts/games/kart/scene.gd")
-const LAPS = 3
-const RACERS = 8
 const POINTS = [10, 8, 6, 5, 4, 3, 2, 1]
 const ITEMS = ["pisang", "bola", "rudal", "turbo", "perisai"]
 const ITEM_NAMES = {"pisang": "Pisang", "bola": "Bola Pantul", "rudal": "Rudal", "turbo": "Turbo", "perisai": "Perisai"}
 const CPU_NAMES = ["Kiki", "Bobo", "Lulu", "Tono", "Mimi", "Dodo", "Nana", "Pipo"]
 const SKY = Color("7dd3fc")
 
+# what a game built on this engine configures (Tahoe Kart's values; Rally 3D overrides configure())
+var laps = 3
+var racers_max = 8
+var control = null     # track control points (null: Pantai Tahoe)
+var road_half = 9.0
+var wall_half = 12.5
+var theme = {}         # colours and scenery for kart/scene.gd
+var use_items = true
+var slide = 0.0        # rally: how much the tail steps out when steering at speed
+var offroad_k = 0.43
+var sky = SKY
+var fog = Color("bfe6f7")
 var track
 var mat
 var gworld = World.new()
@@ -57,21 +67,27 @@ func play_start() -> void:
 func round_label() -> String: return "Tahoe Kart"
 func max_play() -> float: return 240.0
 
-func setup() -> void:
-	title = "Tahoe Kart"; accent = Color("f43f5e"); rounds = 1; hud = false
+func configure() -> void:
+	title = "Tahoe Kart"; accent = Color("f43f5e")
 	how_to = "Miringkan HP untuk setir, GAS untuk jalan, tahan DRIFT di tikungan untuk turbo!"
 	map_name = "Pantai Tahoe"
-	track = KTrack.new()
+
+func vehicle_mesh(b, col: Color) -> ArrayMesh: return b.kart(col, mat)
+
+func setup() -> void:
+	rounds = 1; hud = false
+	configure()
+	track = KTrack.new(control, road_half, wall_half)
 	mat = KBuild.material()
 	var env = Environment.new()
 	env.background_mode = Environment.BG_COLOR
-	env.background_color = SKY
+	env.background_color = sky
 	env.fog_enabled = true
-	env.fog_color = Color("bfe6f7")
+	env.fog_color = fog
 	env.fog_depth_begin = 140.0
 	env.fog_depth_end = 360.0
 	gworld.environment = env
-	KScene.new(track).build(root, mat)
+	KScene.new(track, theme).build(root, mat)
 	var b = KBuild.new()
 	meshes.box = b.item_box(mat)
 	meshes.coin = b.coin(mat)
@@ -80,10 +96,10 @@ func setup() -> void:
 	meshes.rudal = b.rocket(mat)
 	meshes.shadow = b.shadow(mat)
 	_build_pads(b)
-	for f in [0.16, 0.47, 0.76]:
+	for f in ([0.16, 0.47, 0.76] if use_items else []):
 		for lat in [-6.0, -2.0, 2.0, 6.0]:
 			boxes.append({"s": track.length * f, "lat": lat, "node": _spawn(meshes.box), "wait": 0.0})
-	for f in [0.08, 0.3, 0.58, 0.88]:
+	for f in ([0.08, 0.3, 0.58, 0.88] if use_items else []):
 		for k in 5:
 			coins.append({"s": track.length * f + k * 4.0, "lat": sin(f * 20.0) * 5.0, "node": _spawn(meshes.coin), "wait": 0.0})
 	for c in boxes + coins:
@@ -146,7 +162,7 @@ func round_start() -> void:
 		if p.bot: entries.append({"p": p, "name": p.name, "color": p.color, "cpu": true, "skill": 0.97})
 	var ci = 0
 	for c in Toon.PLAYER:
-		if entries.size() >= RACERS: break
+		if entries.size() >= racers_max: break
 		if c.to_html(false) in used: continue
 		entries.append({"p": null, "name": CPU_NAMES[ci], "color": c, "cpu": true, "skill": 0.91 + 0.015 * ci})
 		ci += 1
@@ -157,7 +173,7 @@ func round_start() -> void:
 		var prog = -8.0 - floor(grid / 2.0) * 6.0
 		var lat = 3.0 if grid % 2 else -3.0
 		var key = e.color.to_html(false)
-		if not meshes.has(key): meshes[key] = b.kart(e.color, mat)
+		if not meshes.has(key): meshes[key] = vehicle_mesh(b, e.color)
 		var r = {"id": i, "p": e.p, "name": e.name, "color": e.color, "cpu": e.cpu, "skill": e.skill,
 			"progress": prog, "s": track.wrap(prog), "lat": lat, "y": 0.0, "heading": track.heading_at(prog),
 			"speed": 0.0, "side_v": 0.0, "steer": 0.0, "drift": 0, "charge": 0.0, "tier": 0, "hop": 0.0,
@@ -325,7 +341,7 @@ func _move(r, inp: Dictionary, dt: float) -> void:
 		mx *= r.skill * clamp(1.0 + (leader - r.progress) / 1400.0, 0.93, 1.09)
 	if r.boost > 0: mx = 55.0
 	if r.star > 0: mx = 53.0
-	if offroad and r.boost <= 0 and r.star <= 0: mx *= 0.43
+	if offroad and r.boost <= 0 and r.star <= 0: mx *= offroad_k
 	if r.finish >= 0: mx = 18.0
 	if spinning: r.speed *= exp(-5 * dt)
 	elif inp.rem: r.speed = max(-10.0, r.speed - 28 * dt)
@@ -337,6 +353,7 @@ func _move(r, inp: Dictionary, dt: float) -> void:
 	if r.speed > mx: r.speed = max(mx, r.speed - 36 * dt)
 	var turn = (r.drift * 0.12 + r.steer * 0.92 if r.drift != 0 else r.steer) * 1.48
 	r.heading = wrapa(r.heading + turn * clamp(r.speed / 20.0, -0.5, 1.0) * dt)
+	if slide > 0 and not spinning: r.side_v -= r.steer * clamp(r.speed, 0.0, 40.0) * slide * dt
 	var prev_s = r.s
 	var prev_prog = r.progress
 	r.pos.x += (sin(r.heading) * r.speed + cos(r.heading) * r.side_v) * dt
@@ -363,14 +380,14 @@ func _move(r, inp: Dictionary, dt: float) -> void:
 		r.cps += 1
 		r.next_cp += track.length / 8.0
 		if r.cps % 8 == 0:
-			if r.cps == LAPS * 8:
+			if r.cps == laps * 8:
 				r.finish = race_t
 				finished_order.append(r)
 				if first_finish < 0: first_finish = race_t
 				if not r.cpu:
 					Sfx.play("win")
 					_flash_for(r, "FINIS! Posisi %d" % finished_order.size())
-			elif r.cps == (LAPS - 1) * 8 and not r.cpu:
+			elif r.cps == (laps - 1) * 8 and not r.cpu:
 				Sfx.play("ok", 0.8)
 				_flash_for(r, "PUTARAN TERAKHIR!")
 			elif not r.cpu:
@@ -648,20 +665,11 @@ func draw_stage() -> void:
 			if q != null and v.cpos.distance_to(o.pos) < 70 and v.cpos.distance_to(o.pos) > 9:
 				Toon.text(self, o.name.left(8), q, int(24 * k), o.color.lightened(0.4), 0, 3)
 		# item slot, top left (the kart HUD layout of OpenWii, drawn in Tahoe style)
-		var slot = Rect2(R.position + Vector2(28, 24) * k, Vector2(132, 132) * k)
-		Toon.panel(self, slot, Color(1, 1, 1, 0.92), 30 * k, 6 * k, 6 * k)
-		var show = r.item
-		if r.roulette > 0: show = ITEMS[int(r.roulette * 14) % ITEMS.size()]
-		if show != "": _item_icon(show, slot.position + slot.size / 2, 46 * k)
-		# coins
-		var cp = R.position + Vector2(40, 200) * k
-		draw_circle(cp, 22 * k, Toon.INK)
-		draw_circle(cp, 17 * k, Color("facc15"))
-		Toon.text(self, "x %d" % r.coins, cp + Vector2(34, 13) * k, int(38 * k), Color.white, -1, 8)
+		if use_items: _item_hud(r, R, k)
 		# lap, bottom left
-		var lap = clamp(r.cps / 8 + 1, 1, LAPS)
+		var lap = clamp(r.cps / 8 + 1, 1, laps)
 		Toon.text(self, "PUTARAN", R.position + Vector2(36, R.size.y / k - 96) * k, int(28 * k), Color.white, -1, 7)
-		Toon.text(self, "%d/%d" % [lap, LAPS], R.position + Vector2(36, R.size.y / k - 30) * k, int(66 * k), Color("fde047"), -1, 10)
+		Toon.text(self, "%d/%d" % [lap, laps], R.position + Vector2(36, R.size.y / k - 30) * k, int(66 * k), Color("fde047"), -1, 10)
 		# position, bottom right
 		var pc = [Color("facc15"), Color("e2e8f0"), Color("fb923c")]
 		var col = pc[r.place - 1] if r.place <= 3 else Color("7dd3fc")
@@ -709,6 +717,17 @@ func draw_stage() -> void:
 	if flash_t > 0:
 		var a = min(1.0, flash_t * 2.0)
 		Toon.text(self, flash, Vector2(960, 300 if not small else 560), 72, Color(1, 0.9, 0.3, a), 0, 12)
+
+func _item_hud(r, R: Rect2, k: float) -> void:
+	var slot = Rect2(R.position + Vector2(28, 24) * k, Vector2(132, 132) * k)
+	Toon.panel(self, slot, Color(1, 1, 1, 0.92), 30 * k, 6 * k, 6 * k)
+	var show = r.item
+	if r.roulette > 0: show = ITEMS[int(r.roulette * 14) % ITEMS.size()]
+	if show != "": _item_icon(show, slot.position + slot.size / 2, 46 * k)
+	var cp = R.position + Vector2(40, 200) * k
+	draw_circle(cp, 22 * k, Toon.INK)
+	draw_circle(cp, 17 * k, Color("facc15"))
+	Toon.text(self, "x %d" % r.coins, cp + Vector2(34, 13) * k, int(38 * k), Color.white, -1, 8)
 
 func _item_icon(it: String, c: Vector2, s: float) -> void:
 	match it:

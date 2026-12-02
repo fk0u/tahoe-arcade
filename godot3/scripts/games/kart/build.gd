@@ -168,3 +168,33 @@ func rocket(mat: Material) -> ArrayMesh:
 	box(Vector3(0, 0.6, 0.5), Vector3(0.55, 0.05, 0.15), Color("1f2937"))
 	box(Vector3(0, 0.6, 0.5), Vector3(0.05, 0.55, 0.15), Color("1f2937"))
 	return commit(mat)
+
+# ------------------------------------------------------------------ a rally car (faces -Z), for Reli 3D
+func rally_car(col: Color, mat: Material) -> ArrayMesh:
+	begin()
+	var dark = Color("1f2937")
+	var glass = Color("1e3a5f")
+	box(Vector3(0, 0.62, 0), Vector3(0.95, 0.32, 2.0), col)                          # body
+	box(Vector3(0, 0.5, -1.95), Vector3(0.98, 0.22, 0.12), dark)                     # front bumper
+	box(Vector3(0, 0.5, 1.95), Vector3(0.98, 0.22, 0.12), dark)                      # rear bumper
+	box(Vector3(0, 1.22, 0.25), Vector3(0.82, 0.3, 1.0), col.lightened(0.08))        # cabin
+	box(Vector3(0, 1.22, -0.76), Vector3(0.78, 0.26, 0.03), glass, Basis(Vector3.RIGHT, -0.5))   # windscreen
+	box(Vector3(0, 1.22, 1.26), Vector3(0.76, 0.24, 0.03), glass, Basis(Vector3.RIGHT, 0.4))     # rear window
+	box(Vector3(0.83, 1.24, 0.25), Vector3(0.02, 0.2, 0.85), glass)                  # side windows
+	box(Vector3(-0.83, 1.24, 0.25), Vector3(0.02, 0.2, 0.85), glass)
+	box(Vector3(0, 1.54, 0.25), Vector3(0.84, 0.03, 1.02), col.darkened(0.15))       # roof
+	box(Vector3(0, 1.6, 0.25), Vector3(0.18, 0.06, 0.6), Color.white)                # roof stripe
+	box(Vector3(0, 0.96, -1.1), Vector3(0.24, 0.02, 0.8), Color.white)               # bonnet stripe
+	box(Vector3(0, 1.1, 1.95), Vector3(0.9, 0.04, 0.22), dark)                       # wing
+	box(Vector3(0.96, 0.75, 0.0), Vector3(0.02, 0.22, 0.32), Color.white)            # door number plates
+	box(Vector3(-0.96, 0.75, 0.0), Vector3(0.02, 0.22, 0.32), Color.white)
+	for sd in [-1, 1]:
+		box(Vector3(sd * 0.6, 0.72, -2.02), Vector3(0.2, 0.1, 0.03), Color("fef9c3"))   # headlights
+		box(Vector3(sd * 0.3, 1.62, -0.5), Vector3(0.14, 0.09, 0.1), Color("fde047"))   # roof spotlights
+	for wx in [-0.92, 0.92]:
+		for wz in [-1.25, 1.25]:
+			cyl(Vector3(wx, 0.45, wz), Vector3.RIGHT, 0.45, 0.2, Color("111827"), 8)
+			cyl(Vector3(wx + sign(wx) * 0.21, 0.45, wz), Vector3.RIGHT, 0.24, 0.02, Color("cbd5e1"), 6)
+	# the driver's buddy head, seen through the glass
+	ball(Vector3(0, 1.25, 0.15), Vector3(0.36, 0.3, 0.34), col.lightened(0.3), 4, 7)
+	return commit(mat)

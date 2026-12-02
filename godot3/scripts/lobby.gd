@@ -10,7 +10,7 @@ const GAMES = [
 	{"id": "race", "name": "Balap Ketuk", "desc": "Ketuk secepatnya ke finis", "color": Color("a855f7")},
 	{"id": "football", "name": "Sepak Bola", "desc": "Dua tim, satu bola, cetak gol", "color": Color("22c55e")},
 	{"id": "tank", "name": "Tank Buddy", "desc": "Tembak, peluru memantul", "color": Color("84cc16")},
-	{"id": "rally", "name": "Reli Mini", "desc": "Ngepot 3 putaran sirkuit", "color": Color("f97316")},
+	{"id": "rally", "name": "Reli 3D", "desc": "Reli 3D di jalan tanah, setir HP", "color": Color("f97316")},
 	{"id": "brawl", "name": "Adu Jotos", "desc": "Pukul lawan jatuh dari pulau", "color": Color("eab308")},
 	{"id": "cards", "name": "Kartu Warna", "desc": "Samakan warna, habiskan kartu", "color": Color("ef4444")},
 	{"id": "chess", "name": "Catur", "desc": "Skak mat raja lawan", "color": Color("a16207")},
